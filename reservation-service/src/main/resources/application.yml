@@ -1,0 +1,29 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: reservation-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/velvet}
+    username: ${RESERVATION_DB_USER:reservation_svc}
+    password: ${RESERVATION_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: reservation
+        jdbc:
+          time_zone: UTC
+  flyway:
+    # One schema per service; this service owns "reservation" and nothing else.
+    schemas: reservation
+    default-schema: reservation
+    create-schemas: true
+
+velvet:
+  security:
+    jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}

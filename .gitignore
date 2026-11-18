@@ -1,0 +1,25 @@
+# Build
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Secrets
+.env
+.env.*
+!.env.example
+docker/keys/
+*.pem
+*.key
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Frontend
+node_modules/
+.next/
+out/
+*.tsbuildinfo

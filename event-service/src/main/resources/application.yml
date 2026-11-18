@@ -1,0 +1,29 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: event-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/velvet}
+    username: ${EVENT_DB_USER:event_svc}
+    password: ${EVENT_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: event
+        jdbc:
+          time_zone: UTC
+  flyway:
+    # One schema per service; this service owns "event" and nothing else.
+    schemas: event
+    default-schema: event
+    create-schemas: true
+
+velvet:
+  security:
+    jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}

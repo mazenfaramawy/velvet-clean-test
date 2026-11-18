@@ -1,0 +1,11 @@
+**/target
+**/node_modules
+frontend
+.git
+.idea
+.vscode
+.env
+.env.*
+docker/keys
+docs
+**/*.iml

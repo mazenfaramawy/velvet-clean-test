@@ -1,0 +1,53 @@
+# Baseline shared by every Velvet service. Loaded at LOWEST precedence by
+# VelvetDefaultsEnvironmentPostProcessor: a service's application.yml or env vars override it.
+spring:
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  jpa:
+    open-in-view: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  shutdown: graceful
+  # Trust X-Forwarded-* set by the gateway so generated links/OpenAPI servers point at the gateway.
+  forward-headers-strategy: framework
+
+# Structured JSON logs (MDC correlationId and key/value pairs included)
+logging:
+  structured:
+    format:
+      console: ${VELVET_LOG_FORMAT:logstash}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    java:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

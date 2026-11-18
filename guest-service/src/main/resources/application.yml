@@ -1,0 +1,29 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: guest-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/velvet}
+    username: ${GUEST_DB_USER:guest_svc}
+    password: ${GUEST_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: guest
+        jdbc:
+          time_zone: UTC
+  flyway:
+    # One schema per service; this service owns "guest" and nothing else.
+    schemas: guest
+    default-schema: guest
+    create-schemas: true
+
+velvet:
+  security:
+    jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}

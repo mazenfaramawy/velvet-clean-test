@@ -1,0 +1,148 @@
+# Velvet: full local stack.  `docker compose up --build`
+# Values come from .env (see .env.example). The fallbacks below are for local development only.
+
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 640m
+  depends_on:
+    postgres:
+      condition: service_healthy
+    eureka-server:
+      condition: service_healthy
+
+x-service-env: &service-env
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-velvet}
+  VELVET_JWK_SET_URI: http://identity-service:8081/.well-known/jwks.json
+  VELVET_LOG_FORMAT: ${VELVET_LOG_FORMAT:-logstash}
+  TZ: UTC
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-velvet}
+      POSTGRES_USER: ${POSTGRES_USER:-velvet_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-admin}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-local-only-identity}
+      VENUE_DB_PASSWORD: ${VENUE_DB_PASSWORD:-local-only-venue}
+      GUEST_DB_PASSWORD: ${GUEST_DB_PASSWORD:-local-only-guest}
+      RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-local-only-reservation}
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:-local-only-event}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    image: velvet/eureka-server:dev
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      EUREKA_HOSTNAME: eureka-server
+      VELVET_LOG_FORMAT: ${VELVET_LOG_FORMAT:-logstash}
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    image: velvet/api-gateway:dev
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      REDIS_HOST: redis
+      VELVET_JWK_SET_URI: http://identity-service:8081/.well-known/jwks.json
+      VELVET_CORS_ORIGINS: ${VELVET_CORS_ORIGINS:-http://localhost:3000}
+      VELVET_TRUSTED_PROXIES: ${VELVET_TRUSTED_PROXIES:-0}
+      VELVET_PUBLIC_RATE_PER_SECOND: ${VELVET_PUBLIC_RATE_PER_SECOND:-5}
+      VELVET_PUBLIC_RATE_BURST: ${VELVET_PUBLIC_RATE_BURST:-20}
+      VELVET_LOG_FORMAT: ${VELVET_LOG_FORMAT:-logstash}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  identity-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: identity-service/Dockerfile
+    image: velvet/identity-service:dev
+    environment:
+      <<: *service-env
+      IDENTITY_DB_USER: identity_svc
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-local-only-identity}
+
+  venue-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: venue-service/Dockerfile
+    image: velvet/venue-service:dev
+    environment:
+      <<: *service-env
+      VENUE_DB_USER: venue_svc
+      VENUE_DB_PASSWORD: ${VENUE_DB_PASSWORD:-local-only-venue}
+
+  guest-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: guest-service/Dockerfile
+    image: velvet/guest-service:dev
+    environment:
+      <<: *service-env
+      GUEST_DB_USER: guest_svc
+      GUEST_DB_PASSWORD: ${GUEST_DB_PASSWORD:-local-only-guest}
+
+  reservation-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: reservation-service/Dockerfile
+    image: velvet/reservation-service:dev
+    environment:
+      <<: *service-env
+      RESERVATION_DB_USER: reservation_svc
+      RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-local-only-reservation}
+
+  event-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: event-service/Dockerfile
+    image: velvet/event-service:dev
+    environment:
+      <<: *service-env
+      EVENT_DB_USER: event_svc
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:-local-only-event}
+
+volumes:
+  postgres-data:

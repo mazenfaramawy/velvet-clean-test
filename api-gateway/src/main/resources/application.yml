@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Explicit routes only (RoutesConfig); never auto-expose every registered service.
+          discovery:
+            locator:
+              enabled: false
+          # X-Forwarded-* are only emitted/trusted for these peers (Spring Cloud Gateway 4.3 default is none).
+          # Private ranges = Docker network / internal load balancer. Override per environment.
+          trusted-proxies: '${VELVET_TRUSTED_PROXY_PATTERN:(10|127|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\..*|0:0:0:0:0:0:0:1}'
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          # Downstream services must never see a spoofed internal header from outside.
+          default-filters:
+            - RemoveRequestHeader=X-Internal-Service
+
+velvet:
+  gateway:
+    cors-allowed-origins: ${VELVET_CORS_ORIGINS:http://localhost:3000}
+    trusted-proxies: ${VELVET_TRUSTED_PROXIES:0}
+    jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+    public-rate-limit:
+      replenish-rate: ${VELVET_PUBLIC_RATE_PER_SECOND:5}
+      burst-capacity: ${VELVET_PUBLIC_RATE_BURST:20}
+
+# Aggregated Swagger UI: one dropdown entry per service, all calls go through this gateway.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: identity-service
+        url: /docs/identity-service/v3/api-docs
+      - name: venue-service
+        url: /docs/venue-service/v3/api-docs
+      - name: guest-service
+        url: /docs/guest-service/v3/api-docs
+      - name: reservation-service
+        url: /docs/reservation-service/v3/api-docs
+      - name: event-service
+        url: /docs/event-service/v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
