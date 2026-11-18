@@ -6,12 +6,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
-import com.werkhaus.velvet.identity.seed.DemoIds;
+import com.werkhaus.velvet.common.demo.DemoIds;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.werkhaus.velvet.identity.client.VenueClient;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -62,6 +67,15 @@ class IdentityFlowIT {
 
     @Autowired
     TestRestTemplate http;
+
+    /** venue-service is not running here: by default every requested venue "belongs" to the org. */
+    @MockitoBean
+    VenueClient venueClient;
+
+    @BeforeEach
+    void venuesBelongToTheCaller() {
+        given(venueClient.ownership(any())).willAnswer(inv -> inv.getArgument(0));
+    }
 
     @Autowired
     ObjectMapper json;
@@ -347,6 +361,41 @@ class IdentityFlowIT {
             Res audit = call(HttpMethod.GET, "/api/staff/" + pending + "/audit", a[1], null);
             assertThat(audit.body().findValuesAsText("actorType")).contains("SUPER_ADMIN");
         }
+    }
+
+    @Test
+    void venuesOfAnotherOrganizationCannotBeAssigned() {
+        String[] org = newOrganization();
+        String id = signup(newInvite(org[1], null), "v-" + UUID.randomUUID() + "@org.test").body().path("id").asText();
+        given(venueClient.ownership(any())).willReturn(new VenueClient.Ownership(java.util.Set.of()));
+        Res r = call(HttpMethod.POST, "/api/staff/" + id + "/approve", org[1], Map.of("venueIds", List.of(UUID.randomUUID())));
+        assertThat(r.status()).isEqualTo(400);
+        assertThat(r.body().path("errors").has("venueIds")).isTrue();
+        assertThat(call(HttpMethod.GET, "/api/staff/" + id, org[1], null).body().path("status").asText()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void venueServiceDownMeansNothingIsSaved() {
+        String[] org = newOrganization();
+        String id = signup(newInvite(org[1], null), "d-" + UUID.randomUUID() + "@org.test").body().path("id").asText();
+        given(venueClient.ownership(any())).willThrow(
+                com.werkhaus.velvet.common.error.ApiException.serviceUnavailable("venue-service", null));
+        Res r = call(HttpMethod.POST, "/api/staff/" + id + "/approve", org[1], Map.of("venueIds", List.of(UUID.randomUUID())));
+        assertThat(r.status()).isEqualTo(503);
+        assertThat(call(HttpMethod.GET, "/api/staff/" + id, org[1], null).body().path("status").asText()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void tenWrongPasswordsLockTheAccountEvenForTheRightOne() {
+        String[] org = newOrganization();
+        String email = call(HttpMethod.GET, "/api/auth/me", org[1], null).body().path("email").asText();
+        for (int i = 1; i <= 9; i++) {
+            assertThat(login(email, "wrong-password-" + i).code()).isEqualTo("INVALID_CREDENTIALS");
+        }
+        Res tenth = login(email, "wrong-password-10");
+        assertThat(tenth.status()).isEqualTo(429);
+        assertThat(tenth.code()).isEqualTo("ACCOUNT_LOCKED");
+        assertThat(login(email, PASSWORD).code()).as("locked even with the right password").isEqualTo("ACCOUNT_LOCKED");
     }
 
     @Test

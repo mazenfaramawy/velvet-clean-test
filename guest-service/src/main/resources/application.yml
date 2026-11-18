@@ -10,6 +10,8 @@ spring:
     password: ${GUEST_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # every connection works in this service's own schema (native SQL included)
+      schema: guest
   jpa:
     hibernate:
       ddl-auto: validate
@@ -27,3 +29,8 @@ spring:
 velvet:
   security:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+  seed:
+    demo: ${VELVET_SEED_DEMO:false}
+  guest:
+    # Numbers typed without a country code are read in this region (BR-12)
+    default-phone-region: ${VELVET_DEFAULT_PHONE_REGION:EG}

@@ -29,9 +29,13 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Pick up (re)started services within seconds instead of ~30-60 s
+    registry-fetch-interval-seconds: 5
   instance:
     prefer-ip-address: true
     lease-renewal-interval-in-seconds: 10
+
+spring.cloud.loadbalancer.cache.ttl: 10s
 
 management:
   endpoints:
@@ -51,3 +55,34 @@ springdoc:
     path: /swagger-ui.html
   api-docs:
     path: /v3/api-docs
+
+# --- Service-to-service calls (OpenFeign + Resilience4j) ---------------------------------
+# Every call goes by Eureka name. Slow or failing dependencies trip the breaker quickly and
+# the caller answers 503 without writing anything.
+spring.cloud.openfeign:
+  circuitbreaker:
+    enabled: true
+    alphanumeric-ids:
+      enabled: true
+  client:
+    config:
+      default:
+        connect-timeout: 1000
+        read-timeout: 3000
+
+# Run Feign calls on the caller's thread: the forwarded token, organization header and
+# correlation ID live in thread-locals. Feign's read-timeout bounds each call instead.
+spring.cloud.circuitbreaker.resilience4j.disable-time-limiter: true
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        # A 4xx from the other service is an answer, not an outage.
+        ignore-exceptions:
+          - com.werkhaus.velvet.common.error.ApiException

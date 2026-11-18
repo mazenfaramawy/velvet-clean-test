@@ -10,6 +10,8 @@ spring:
     password: ${IDENTITY_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # every connection works in this service's own schema (native SQL included)
+      schema: identity
   jpa:
     hibernate:
       ddl-auto: validate
@@ -45,6 +47,9 @@ velvet:
       name: velvet_refresh
       secure: ${VELVET_COOKIE_SECURE:true}
       same-site: Lax
+    lockout:
+      max-attempts: ${VELVET_LOGIN_MAX_ATTEMPTS:10}
+      duration: ${VELVET_LOGIN_LOCK_DURATION:15m}
     seed:
       demo: ${VELVET_SEED_DEMO:false}
       super-admin-email: ${VELVET_SUPERADMIN_EMAIL:}

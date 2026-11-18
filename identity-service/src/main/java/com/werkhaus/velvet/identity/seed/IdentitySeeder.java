@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.seed;
 
+import com.werkhaus.velvet.common.demo.DemoIds;
 import com.werkhaus.velvet.identity.config.IdentityProperties;
 import com.werkhaus.velvet.identity.domain.InviteCode;
 import com.werkhaus.velvet.identity.domain.Organization;

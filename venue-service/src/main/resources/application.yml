@@ -10,6 +10,8 @@ spring:
     password: ${VENUE_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # every connection works in this service's own schema (native SQL included)
+      schema: venue
   jpa:
     hibernate:
       ddl-auto: validate
@@ -18,6 +20,10 @@ spring:
         default_schema: venue
         jdbc:
           time_zone: UTC
+  cache:
+    cache-names: organizationsBySlug
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=5m
   flyway:
     # One schema per service; this service owns "venue" and nothing else.
     schemas: venue
@@ -27,3 +33,5 @@ spring:
 velvet:
   security:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+  seed:
+    demo: ${VELVET_SEED_DEMO:false}

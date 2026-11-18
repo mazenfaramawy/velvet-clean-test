@@ -19,11 +19,12 @@ public final class StaffDtos {
     }
 
     public record StaffResponse(UUID id, String email, String fullName, String phone, Role role, StaffStatus status,
-                                Set<UUID> venueIds, Instant createdAt, Instant approvedAt, Instant lastLoginAt) {
+                                Set<UUID> venueIds, Instant createdAt, Instant approvedAt, Instant lastLoginAt,
+                                Instant lockedUntil) {
 
         public static StaffResponse of(StaffUser u) {
             return new StaffResponse(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getStatus(),
-                    u.venueIds(), u.getCreatedAt(), u.getApprovedAt(), u.getLastLoginAt());
+                    u.venueIds(), u.getCreatedAt(), u.getApprovedAt(), u.getLastLoginAt(), u.getLockedUntil());
         }
     }
 

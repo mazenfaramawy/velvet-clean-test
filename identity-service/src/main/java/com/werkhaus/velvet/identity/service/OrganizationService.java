@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.service;
 
+import com.werkhaus.velvet.common.audit.AuditActor;
 import com.werkhaus.velvet.common.audit.Audited;
 import com.werkhaus.velvet.common.audit.AuditedResult;
 import com.werkhaus.velvet.common.error.ApiException;
@@ -31,12 +32,12 @@ public class OrganizationService {
     private final StaffUserRepository staff;
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder passwordEncoder;
-    private final Actor actor;
+    private final AuditActor actor;
     private final Clock clock;
 
     public OrganizationService(OrganizationRepository organizations, StaffUserRepository staff,
                                RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-                               Actor actor, Clock clock) {
+                               AuditActor actor, Clock clock) {
         this.organizations = organizations;
         this.staff = staff;
         this.refreshTokens = refreshTokens;

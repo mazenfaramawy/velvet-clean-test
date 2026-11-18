@@ -1,4 +1,4 @@
-package com.werkhaus.velvet.identity.domain;
+package com.werkhaus.velvet.common.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;
@@ -37,6 +37,7 @@ public abstract class BaseEntity implements Persistable<UUID> {
         return id;
     }
 
+    /** Only for fixed demo IDs; normal entities get a random UUID. */
     protected void assignId(UUID id) {
         this.id = Objects.requireNonNull(id);
     }

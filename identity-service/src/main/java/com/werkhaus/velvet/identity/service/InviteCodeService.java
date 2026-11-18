@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.service;
 
+import com.werkhaus.velvet.common.audit.AuditActor;
 import com.werkhaus.velvet.common.audit.Audited;
 import com.werkhaus.velvet.common.audit.AuditedResult;
 import com.werkhaus.velvet.common.error.ApiException;
@@ -23,11 +24,11 @@ public class InviteCodeService {
     static final int LENGTH = 10;
 
     private final InviteCodeRepository codes;
-    private final Actor actor;
+    private final AuditActor actor;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public InviteCodeService(InviteCodeRepository codes, Actor actor, Clock clock) {
+    public InviteCodeService(InviteCodeRepository codes, AuditActor actor, Clock clock) {
         this.codes = codes;
         this.actor = actor;
         this.clock = clock;

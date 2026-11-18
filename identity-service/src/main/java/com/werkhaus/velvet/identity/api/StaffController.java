@@ -77,6 +77,12 @@ public class StaffController {
         return StaffResponse.of(staff.deactivate(org(), id, body == null ? null : body.reason()).value());
     }
 
+    @PostMapping("/{id}/unlock")
+    @Operation(summary = "Lift a sign-in lock after repeated wrong passwords")
+    public StaffResponse unlock(@PathVariable UUID id) {
+        return StaffResponse.of(staff.unlock(org(), id).value());
+    }
+
     @PostMapping("/{id}/reactivate")
     public StaffResponse reactivate(@PathVariable UUID id) {
         return StaffResponse.of(staff.reactivate(org(), id).value());

@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
-/** Servlet-side plumbing shared by every service: error format, correlation IDs, Feign propagation. */
+/** Servlet-side plumbing shared by every service: error format and correlation IDs. */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class VelvetWebAutoConfiguration {
@@ -38,16 +38,6 @@ public class VelvetWebAutoConfiguration {
         @ConditionalOnMissingBean
         SecurityExceptionHandler securityExceptionHandler(Clock clock) {
             return new SecurityExceptionHandler(clock);
-        }
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    @ConditionalOnClass(name = "feign.RequestInterceptor")
-    static class Feign {
-        @Bean
-        @ConditionalOnMissingBean
-        FeignPropagationInterceptor feignPropagationInterceptor() {
-            return new FeignPropagationInterceptor();
         }
     }
 }

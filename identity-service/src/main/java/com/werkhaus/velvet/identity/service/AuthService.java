@@ -10,7 +10,11 @@ import com.werkhaus.velvet.identity.repository.OrganizationRepository;
 import com.werkhaus.velvet.identity.repository.StaffUserRepository;
 import com.werkhaus.velvet.identity.security.TokenService;
 import com.werkhaus.velvet.identity.security.TokenService.IssuedAccessToken;
+import com.werkhaus.velvet.identity.config.IdentityProperties;
 import java.time.Clock;
+import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,10 +25,14 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>
  * Order of checks on login matters: the password is verified <i>first</i>, so "pending" or
  * "deactivated" is only revealed to someone who knows the password. Unknown emails still pay the
- * cost of a BCrypt check, so response time doesn't reveal which emails exist.
+ * cost of a BCrypt check, so response time doesn't reveal which emails exist. After
+ * {@code velvet.identity.lockout.max-attempts} consecutive wrong passwords the account locks for
+ * a while, regardless of how many IPs the guesses come from.
  */
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
 
     private final StaffUserRepository staff;
@@ -33,17 +41,20 @@ public class AuthService {
     private final TokenService tokenService;
     private final RefreshTokenService refreshTokens;
     private final Clock clock;
+    private final IdentityProperties props;
     /** Hash of a random string: unknown emails pay the same BCrypt cost as real ones. */
     private final String timingDummyHash;
 
     public AuthService(StaffUserRepository staff, OrganizationRepository organizations, PasswordEncoder passwordEncoder,
-                       TokenService tokenService, RefreshTokenService refreshTokens, Clock clock) {
+                       TokenService tokenService, RefreshTokenService refreshTokens, Clock clock,
+                       IdentityProperties props) {
         this.staff = staff;
         this.organizations = organizations;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.refreshTokens = refreshTokens;
         this.clock = clock;
+        this.props = props;
         this.timingDummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -57,11 +68,21 @@ public class AuthService {
             passwordEncoder.matches(password, timingDummyHash);
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
+        Instant now = clock.instant();
+        if (user.isLockedAt(now)) {
+            // checked before the password: guesses during a lock are not even evaluated
+            throw new ApiException(ErrorCode.ACCOUNT_LOCKED);
+        }
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            boolean lockedNow = user.registerFailedLogin(now, props.lockout().maxAttempts(), props.lockout().duration());
+            if (lockedNow) {
+                log.atWarn().addKeyValue("userId", user.getId()).log("Account locked after repeated failed sign-ins");
+                throw new ApiException(ErrorCode.ACCOUNT_LOCKED);
+            }
             throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
         }
         assertMayHaveSession(user);
-        user.recordLogin(clock.instant());
+        user.recordLogin(now);
         RefreshTokenService.Issued refresh = refreshTokens.issueNewFamily(user.getId());
         return new Session(user, tokenService.issueAccessToken(user), refresh.rawToken());
     }

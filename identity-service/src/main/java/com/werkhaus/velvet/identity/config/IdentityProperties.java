@@ -6,9 +6,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** {@code velvet.identity.*} */
 @ConfigurationProperties("velvet.identity")
-public record IdentityProperties(Jwt jwt, Cookie cookie, Seed seed) {
+public record IdentityProperties(Jwt jwt, Cookie cookie, Seed seed, Lockout lockout) {
 
     public IdentityProperties {
+        lockout = lockout == null ? new Lockout(10, Duration.ofMinutes(15)) : lockout;
         jwt = jwt == null ? new Jwt(null, false, null, null) : jwt;
         cookie = cookie == null ? new Cookie(null, true, null) : cookie;
         seed = seed == null ? new Seed(false, null, null, null) : seed;
@@ -31,6 +32,14 @@ public record IdentityProperties(Jwt jwt, Cookie cookie, Seed seed) {
         public Cookie {
             name = name == null ? "velvet_refresh" : name;
             sameSite = sameSite == null ? "Lax" : sameSite;
+        }
+    }
+
+    /** Per-account brute-force protection (on top of the gateway's per-IP limit). */
+    public record Lockout(int maxAttempts, Duration duration) {
+        public Lockout {
+            maxAttempts = maxAttempts <= 0 ? 10 : maxAttempts;
+            duration = duration == null ? Duration.ofMinutes(15) : duration;
         }
     }
 

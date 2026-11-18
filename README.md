@@ -3,8 +3,8 @@
 Reservations and guest management for restaurant and nightlife groups in Egypt and MENA, by **Werkhaus**.
 A venue's reservations team runs service from Velvet: time slots, tables, guest requests, walk-ins, check-in, no-shows and guest profiles.
 
-> **Status: Phase 2 (identity).** Infrastructure plus staff accounts: organizations, invite sign-up, approval, login and RS256 tokens.
-> Venues, guests and reservations arrive in the next phases (see [Roadmap](#roadmap)).
+> **Status: Phase 3 (venues and guests).** Staff accounts, venue setup (areas, tables, slots, blackout dates, policies) and guest profiles (phone matching, labels, notes, blacklist) are in place.
+> Reservations arrive in phase 4 (see [Roadmap](#roadmap)).
 
 ---
 
@@ -83,6 +83,8 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 | AGENT | `karim@demo.velvet.test` | `Velvet-Demo-2026` | Cedar House |
 | AGENT (pending) | `youssef@demo.velvet.test` | `Velvet-Demo-2026` | Login answers `403 BR-14` until an admin approves |
 
+- Demo venues: **Lune Rooftop** (`lune-rooftop`) and **Cedar House** (`cedar-house`). Each has an indoor and an outdoor area, 18 tables, and the slots Brunch 16:00–19:00, Slot 1 19:00–22:00 and Slot 2 22:00–00:00, every day.
+- 30 demo guests in the categories VIP (high caliber), Regular and New, with labels and visit history. One guest, Hazem Salah, was blacklisted automatically after 3 no-shows.
 - Demo invite code: **`DEMO-JOIN-26`**. Dashes and letter case are ignored.
 - Demo organization ID: `00000000-0000-4000-a000-000000000001`.
 
@@ -96,6 +98,29 @@ These accounts come from `VELVET_SEED_DEMO=true` and the passwords in `docker-co
 - Venue changes, deactivation and organization suspension take effect within 15 minutes for open sessions (at the next refresh), and immediately for new logins.
 - The signing key is generated into the `identity-keys` volume on first local start. In production, mount `private.pem` and `public.pem` at `/keys` and set `VELVET_JWT_GENERATE_IF_MISSING=false`. The public key is published at `/.well-known/jwks.json`.
 - Login, sign-up and refresh are rate-limited per IP (burst of 10, then 1 per second). Public endpoints allow a burst of 20, then 5 per second.
+- After 10 wrong passwords in a row, an account locks for 15 minutes from any IP (`429 ACCOUNT_LOCKED`). An admin can lift the lock early with `POST /api/staff/{id}/unlock`.
+
+### Venues, slots and time
+
+- Each venue has its own time zone, `Africa/Cairo` by default.
+- Every instant is stored in UTC. Slot windows are computed in the venue's local time, including daylight-saving changes; Egypt observes DST again since 2023.
+- A slot belongs to the date it **starts** on. When its end time is at or before its start time (`22:00 → 02:00`, `22:00 → 00:00`), it ends the next day.
+- Active slots of one venue cannot overlap. This is checked across midnight and across the Sunday → Monday wrap, so every moment belongs to at most one slot.
+- Slots, tables, areas and venues are **archived**, never deleted, so existing reservations keep pointing at them.
+- The policy per venue covers capacity (BR-02), the booking window in days (BR-05, default 30), the no-show grace period (BR-08, default 15 minutes) and auto-confirm for high-caliber guests.
+
+### Guests
+
+- A guest is identified by phone number (BR-12). Any format (`0100 123 4567`, `+20 100…`, `0020…`) is normalized to E.164, `+201001234567`, before lookup. There is one profile per phone per organization.
+- Admins and agents can create **labels** and attach them, then filter guests by label, category, blacklist status, or name/phone search.
+- Only admins can blacklist or un-blacklist. A guest is blacklisted automatically on reaching the organization's no-show threshold (BR-09, default 3). Every change is audited.
+- Visit and no-show counting is idempotent per reservation, so a retry never double-counts.
+
+### Service-to-service calls
+
+- Calls between services use OpenFeign, addressed by Eureka name, with a Resilience4j circuit breaker. Each call forwards the caller's token, organization and correlation ID.
+- A downstream 4xx keeps its code; for example, a BR-12 from guest-service reaches the client as BR-12.
+- If a dependency is down or slow, the caller answers **503 SERVICE_UNAVAILABLE** and writes nothing: remote calls always happen before local writes.
 
 ## Build & test
 
@@ -132,7 +157,7 @@ docker-compose.yml    whole system
 
 1. **Skeleton** ✅: modules, `common`, Eureka, gateway, Postgres + Redis, health per service.
 2. **identity-service** ✅: organizations, invite codes, sign-up → PENDING → approval, login, RS256 JWT, refresh rotation, SUPER_ADMIN seed.
-3. venue-service + guest-service: CRUD, scoping, phone normalization (E.164), find-or-create, labels, blacklist.
+3. **venue-service + guest-service** ✅: venue setup, slots across midnight, blackout dates, policies, public venue page, E.164 find-or-create, labels, notes, blacklist, BR-09, per-account login lockout.
 4. reservation-service: availability, requests, bookings, walk-ins, state machine, all BRs, concurrency, Feign + Resilience4j, audit, dashboard, cancellation templates + email.
 5. Frontend: public booking flow, staff dashboard, admin pages.
 6. event-service, Swagger polish, Postman collection, CI.

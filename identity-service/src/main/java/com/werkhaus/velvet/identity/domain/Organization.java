@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.domain;
 
+import com.werkhaus.velvet.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

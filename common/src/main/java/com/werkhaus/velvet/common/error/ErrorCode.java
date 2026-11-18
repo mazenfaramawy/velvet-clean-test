@@ -27,6 +27,8 @@ public enum ErrorCode {
 
     // --- Identity ------------------------------------------------------------------------
     INVALID_CREDENTIALS("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Email or password is incorrect"),
+    ACCOUNT_LOCKED("ACCOUNT_LOCKED", HttpStatus.TOO_MANY_REQUESTS,
+            "Too many failed sign-in attempts. Try again in a few minutes"),
     ACCOUNT_DEACTIVATED("ACCOUNT_DEACTIVATED", HttpStatus.FORBIDDEN, "Account is deactivated"),
     ORGANIZATION_SUSPENDED("ORGANIZATION_SUSPENDED", HttpStatus.FORBIDDEN, "Organization is suspended"),
     INVALID_REFRESH_TOKEN("INVALID_REFRESH_TOKEN", HttpStatus.UNAUTHORIZED, "Session expired, please sign in again"),

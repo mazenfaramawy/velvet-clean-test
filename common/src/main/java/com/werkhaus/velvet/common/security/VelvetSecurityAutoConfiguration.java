@@ -51,6 +51,12 @@ public class VelvetSecurityAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    com.werkhaus.velvet.common.audit.AuditActor auditActor(CurrentUser currentUser, Clock clock) {
+        return new com.werkhaus.velvet.common.audit.AuditActor(currentUser, clock);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     ApiErrorSecurityHandlers apiErrorSecurityHandlers(ObjectMapper objectMapper, Clock clock) {
         return new ApiErrorSecurityHandlers(objectMapper, clock);
     }

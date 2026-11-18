@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.service;
 
+import com.werkhaus.velvet.common.audit.AuditActor;
 import com.werkhaus.velvet.common.audit.Audited;
 import com.werkhaus.velvet.common.audit.AuditedResult;
 import com.werkhaus.velvet.common.error.ApiException;
@@ -32,11 +33,11 @@ public class StaffService {
     private final RefreshTokenRepository refreshTokens;
     private final AuditLogRepository auditLog;
     private final VenueOwnershipVerifier venues;
-    private final Actor actor;
+    private final AuditActor actor;
     private final Clock clock;
 
     public StaffService(StaffUserRepository staff, RefreshTokenRepository refreshTokens, AuditLogRepository auditLog,
-                        VenueOwnershipVerifier venues, Actor actor, Clock clock) {
+                        VenueOwnershipVerifier venues, AuditActor actor, Clock clock) {
         this.staff = staff;
         this.refreshTokens = refreshTokens;
         this.auditLog = auditLog;
@@ -93,6 +94,14 @@ public class StaffService {
         user.deactivate();
         refreshTokens.revokeAllForUser(user.getId(), clock.instant());
         return AuditedResult.of(user, actor.event(organizationId, "StaffUser", id, before.name(), "DEACTIVATED", reason));
+    }
+
+    @Audited
+    @Transactional
+    public AuditedResult<StaffUser> unlock(UUID organizationId, UUID id) {
+        StaffUser user = get(organizationId, id);
+        user.unlock();
+        return AuditedResult.of(user, actor.event(organizationId, "StaffUser", id, "LOCKED", "UNLOCKED", null));
     }
 
     @Audited

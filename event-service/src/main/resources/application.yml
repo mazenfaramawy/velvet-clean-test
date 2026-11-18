@@ -10,6 +10,8 @@ spring:
     password: ${EVENT_DB_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # every connection works in this service's own schema (native SQL included)
+      schema: event
   jpa:
     hibernate:
       ddl-auto: validate

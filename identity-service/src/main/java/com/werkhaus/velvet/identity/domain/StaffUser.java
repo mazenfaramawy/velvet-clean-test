@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.identity.domain;
 
+import com.werkhaus.velvet.common.persistence.BaseEntity;
 import com.werkhaus.velvet.common.error.ApiException;
 import com.werkhaus.velvet.common.error.ErrorCode;
 import com.werkhaus.velvet.common.security.Role;
@@ -53,6 +54,13 @@ public class StaffUser extends BaseEntity {
 
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
+
+    /** Consecutive wrong passwords; reset on a successful sign-in. */
+    @Column(name = "failed_login_count", nullable = false)
+    private int failedLoginCount;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
 
     @Column(name = "approved_at")
     private Instant approvedAt;
@@ -136,6 +144,38 @@ public class StaffUser extends BaseEntity {
 
     public void recordLogin(Instant at) {
         lastLoginAt = at;
+        failedLoginCount = 0;
+        lockedUntil = null;
+    }
+
+    public boolean isLockedAt(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    /**
+     * Counts a wrong password. On the {@code maxAttempts}-th consecutive failure the account locks
+     * for {@code lockFor}; the counter restarts so the next lock needs a full new run of failures.
+     *
+     * @return true if this failure locked the account
+     */
+    public boolean registerFailedLogin(Instant now, int maxAttempts, java.time.Duration lockFor) {
+        failedLoginCount++;
+        if (failedLoginCount >= maxAttempts) {
+            failedLoginCount = 0;
+            lockedUntil = now.plus(lockFor);
+            return true;
+        }
+        return false;
+    }
+
+    /** ADMIN override for a locked colleague. */
+    public void unlock() {
+        failedLoginCount = 0;
+        lockedUntil = null;
+    }
+
+    public Instant getLockedUntil() {
+        return lockedUntil;
     }
 
     public void changePassword(String newHash) {

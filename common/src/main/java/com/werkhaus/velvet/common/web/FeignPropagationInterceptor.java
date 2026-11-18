@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.common.web;
 
+import com.werkhaus.velvet.common.security.CurrentUser;
 import feign.RequestInterceptor;
 import feign.RequestTemplate;
 import org.slf4j.MDC;
@@ -8,9 +9,9 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
- * Forwards the correlation ID and the caller's bearer token on every Feign call, so the
- * downstream service sees the same user (and applies the same tenant scoping) and logs carry
- * one trace ID across services.
+ * Forwards the correlation ID, the caller's bearer token and (for SUPER_ADMIN) the chosen
+ * organization on every Feign call, so the downstream service sees the same user, applies the
+ * same tenant scoping, and logs carry one trace ID across services.
  */
 public class FeignPropagationInterceptor implements RequestInterceptor {
 
@@ -20,14 +21,16 @@ public class FeignPropagationInterceptor implements RequestInterceptor {
         if (correlationId != null && !template.headers().containsKey(CorrelationId.HEADER)) {
             template.header(CorrelationId.HEADER, correlationId);
         }
-        if (template.headers().containsKey(HttpHeaders.AUTHORIZATION)) {
-            return;
-        }
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
-            String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
-            if (auth != null) {
-                template.header(HttpHeaders.AUTHORIZATION, auth);
-            }
+            copy(attrs, template, HttpHeaders.AUTHORIZATION);
+            copy(attrs, template, CurrentUser.ORGANIZATION_HEADER);
+        }
+    }
+
+    private static void copy(ServletRequestAttributes attrs, RequestTemplate template, String header) {
+        String value = attrs.getRequest().getHeader(header);
+        if (value != null && !template.headers().containsKey(header)) {
+            template.header(header, value);
         }
     }
 }

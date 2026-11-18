@@ -1,15 +1,15 @@
-package com.werkhaus.velvet.identity.service;
+package com.werkhaus.velvet.common.audit;
 
-import com.werkhaus.velvet.common.audit.AuditEvent;
 import com.werkhaus.velvet.common.security.CurrentUser;
 import com.werkhaus.velvet.common.security.VelvetPrincipal;
 import java.time.Clock;
 import java.util.UUID;
-import org.springframework.stereotype.Component;
 
-/** Builds audit events for "the person doing this right now" (staff, super admin, public or system). */
-@Component
-public class Actor {
+/**
+ * Builds audit events for "the person doing this right now": STAFF, SUPER_ADMIN (always flagged,
+ * since they act inside someone else's organization), PUBLIC (no login) or SYSTEM (automatic rules).
+ */
+public class AuditActor {
 
     public static final String STAFF = "STAFF";
     public static final String SUPER_ADMIN = "SUPER_ADMIN";
@@ -19,7 +19,7 @@ public class Actor {
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public Actor(CurrentUser currentUser, Clock clock) {
+    public AuditActor(CurrentUser currentUser, Clock clock) {
         this.currentUser = currentUser;
         this.clock = clock;
     }
