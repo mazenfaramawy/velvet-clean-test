@@ -80,6 +80,8 @@ services:
       VELVET_TRUSTED_PROXIES: ${VELVET_TRUSTED_PROXIES:-0}
       VELVET_PUBLIC_RATE_PER_SECOND: ${VELVET_PUBLIC_RATE_PER_SECOND:-5}
       VELVET_PUBLIC_RATE_BURST: ${VELVET_PUBLIC_RATE_BURST:-20}
+      VELVET_AUTH_RATE_PER_SECOND: ${VELVET_AUTH_RATE_PER_SECOND:-1}
+      VELVET_AUTH_RATE_BURST: ${VELVET_AUTH_RATE_BURST:-10}
       VELVET_LOG_FORMAT: ${VELVET_LOG_FORMAT:-logstash}
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
@@ -99,6 +101,16 @@ services:
       <<: *service-env
       IDENTITY_DB_USER: identity_svc
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-local-only-identity}
+      # Local stack: generate the RS256 key on first start and keep it in a volume.
+      VELVET_JWT_KEY_DIR: /keys
+      VELVET_JWT_GENERATE_IF_MISSING: ${VELVET_JWT_GENERATE_IF_MISSING:-true}
+      VELVET_COOKIE_SECURE: ${VELVET_COOKIE_SECURE:-false}
+      VELVET_SEED_DEMO: ${VELVET_SEED_DEMO:-true}
+      VELVET_SUPERADMIN_EMAIL: ${VELVET_SUPERADMIN_EMAIL:-superadmin@velvet.test}
+      VELVET_SUPERADMIN_PASSWORD: ${VELVET_SUPERADMIN_PASSWORD:-Velvet-Super-2026}
+      VELVET_DEMO_PASSWORD: ${VELVET_DEMO_PASSWORD:-Velvet-Demo-2026}
+    volumes:
+      - identity-keys:/keys
 
   venue-service:
     <<: *service
@@ -146,3 +158,4 @@ services:
 
 volumes:
   postgres-data:
+  identity-keys:

@@ -35,6 +35,9 @@ velvet:
     public-rate-limit:
       replenish-rate: ${VELVET_PUBLIC_RATE_PER_SECOND:5}
       burst-capacity: ${VELVET_PUBLIC_RATE_BURST:20}
+    auth-rate-limit:
+      replenish-rate: ${VELVET_AUTH_RATE_PER_SECOND:1}
+      burst-capacity: ${VELVET_AUTH_RATE_BURST:10}
 
 # Aggregated Swagger UI: one dropdown entry per service, all calls go through this gateway.
 springdoc:

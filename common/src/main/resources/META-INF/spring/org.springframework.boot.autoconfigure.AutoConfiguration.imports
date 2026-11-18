@@ -3,3 +3,4 @@ com.werkhaus.velvet.common.web.VelvetWebAutoConfiguration
 com.werkhaus.velvet.common.security.VelvetSecurityAutoConfiguration
 com.werkhaus.velvet.common.audit.VelvetAopAutoConfiguration
 com.werkhaus.velvet.common.openapi.VelvetOpenApiAutoConfiguration
+com.werkhaus.velvet.common.audit.VelvetTransactionAutoConfiguration

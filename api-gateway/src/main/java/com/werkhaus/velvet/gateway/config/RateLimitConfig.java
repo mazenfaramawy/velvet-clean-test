@@ -14,6 +14,7 @@ import reactor.core.publisher.Mono;
 /**
  * Redis token-bucket limits for the unauthenticated public API. Keyed by client IP here; the
  * per-phone limit on reservation requests is added with the public booking endpoints (phase 4).
+ * Credential endpoints (login, sign-up, refresh) have their own, stricter bucket.
  */
 @Configuration
 public class RateLimitConfig {
@@ -24,14 +25,23 @@ public class RateLimitConfig {
         return new RedisRateLimiter(props.publicRateLimit().replenishRate(), props.publicRateLimit().burstCapacity(), 1);
     }
 
+    /** Login / sign-up / refresh: a human never needs more than a few per minute. */
+    @Bean
+    RedisRateLimiter authRateLimiter(GatewayProperties props) {
+        return new RedisRateLimiter(props.authRateLimit().replenishRate(), props.authRateLimit().burstCapacity(), 1);
+    }
+
     @Bean
     @Primary
     KeyResolver clientIpKeyResolver(GatewayProperties props) {
         RemoteAddressResolver resolver = props.trustedProxies() > 0
                 ? XForwardedRemoteAddressResolver.maxTrustedIndex(props.trustedProxies())
                 : new RemoteAddressResolver() { };
-        return exchange -> Mono.justOrEmpty(Optional.ofNullable(resolver.resolve(exchange))
+        // Never return an empty key: the limiter would answer 403 to everyone it can't place.
+        // Unplaceable clients share one "unknown" bucket instead.
+        return exchange -> Mono.just(Optional.ofNullable(resolver.resolve(exchange))
                 .map(InetSocketAddress::getAddress)
-                .map(a -> "ip:" + a.getHostAddress()));
+                .map(a -> "ip:" + a.getHostAddress())
+                .orElse("ip:unknown"));
     }
 }

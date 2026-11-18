@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param trustedProxies      number of proxies in front of the gateway whose X-Forwarded-For
  *                            entries we trust for the client IP; 0 = use the socket address
  * @param publicRateLimit     token bucket per client IP for /api/public/**
+ * @param authRateLimit       token bucket per client IP for login / sign-up / refresh
  * @param jwkSetUri           identity-service JWKS used to validate access tokens
  */
 @ConfigurationProperties("velvet.gateway")
@@ -17,11 +18,13 @@ public record GatewayProperties(
         List<String> corsAllowedOrigins,
         int trustedProxies,
         RateLimit publicRateLimit,
+        RateLimit authRateLimit,
         String jwkSetUri) {
 
     public GatewayProperties {
         corsAllowedOrigins = corsAllowedOrigins == null ? List.of("http://localhost:3000") : corsAllowedOrigins;
         publicRateLimit = publicRateLimit == null ? new RateLimit(5, 20) : publicRateLimit;
+        authRateLimit = authRateLimit == null ? new RateLimit(1, 10) : authRateLimit;
         jwkSetUri = jwkSetUri == null ? "http://identity-service:8081/.well-known/jwks.json" : jwkSetUri;
     }
 

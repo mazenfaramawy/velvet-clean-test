@@ -86,6 +86,26 @@ class GatewayApplicationTest {
     }
 
     @Test
+    void loginIsReachableWithoutATokenAndRoutedToIdentity() {
+        // identity-service isn't running in this test: reaching "service unavailable" proves the
+        // request passed security (no 401) and was routed.
+        web.post().uri("/api/auth/login").exchange()
+                .expectStatus().isEqualTo(503)
+                .expectBody().jsonPath("$.code").isEqualTo("SERVICE_UNAVAILABLE");
+    }
+
+    @Test
+    void credentialEndpointsUseTheStricterLimiter() {
+        // Regression: with two limiter beans, @Primary once silently won for every route.
+        web.post().uri("/api/auth/login").exchange()
+                .expectHeader().valueEquals("X-RateLimit-Burst-Capacity", "10")
+                .expectHeader().valueEquals("X-RateLimit-Replenish-Rate", "1");
+        web.get().uri("/api/public/organizations/demo").exchange()
+                .expectHeader().valueEquals("X-RateLimit-Burst-Capacity", "20")
+                .expectHeader().valueEquals("X-RateLimit-Replenish-Rate", "5");
+    }
+
+    @Test
     void unknownPathIs404InSharedFormat() {
         web.get().uri("/api/nothing-here")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer valid")

@@ -25,6 +25,13 @@ public enum ErrorCode {
     BR_13("BR-13", HttpStatus.CONFLICT, "This phone already has an active reservation in this slot"),
     BR_14("BR-14", HttpStatus.FORBIDDEN, "Account is pending approval"),
 
+    // --- Identity ------------------------------------------------------------------------
+    INVALID_CREDENTIALS("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Email or password is incorrect"),
+    ACCOUNT_DEACTIVATED("ACCOUNT_DEACTIVATED", HttpStatus.FORBIDDEN, "Account is deactivated"),
+    ORGANIZATION_SUSPENDED("ORGANIZATION_SUSPENDED", HttpStatus.FORBIDDEN, "Organization is suspended"),
+    INVALID_REFRESH_TOKEN("INVALID_REFRESH_TOKEN", HttpStatus.UNAUTHORIZED, "Session expired, please sign in again"),
+    INVALID_INVITE_CODE("INVALID_INVITE_CODE", HttpStatus.BAD_REQUEST, "Invite code is invalid or expired"),
+
     // --- Generic -------------------------------------------------------------------------
     VALIDATION_FAILED("VALIDATION_FAILED", HttpStatus.BAD_REQUEST, "Request validation failed"),
     BAD_REQUEST("BAD_REQUEST", HttpStatus.BAD_REQUEST, "Malformed request"),

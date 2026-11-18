@@ -3,8 +3,8 @@
 Reservations and guest management for restaurant and nightlife groups in Egypt and MENA, by **Werkhaus**.
 A venue's reservations team runs service from Velvet: time slots, tables, guest requests, walk-ins, check-in, no-shows and guest profiles.
 
-> **Status: Phase 1 (skeleton).** The infrastructure, shared `common` module, registry, gateway and service shells are running.
-> The domain features arrive phase by phase (see [Roadmap](#roadmap)).
+> **Status: Phase 2 (identity).** Infrastructure plus staff accounts: organizations, invite sign-up, approval, login and RS256 tokens.
+> Venues, guests and reservations arrive in the next phases (see [Roadmap](#roadmap)).
 
 ---
 
@@ -73,7 +73,29 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 | Swagger UI (all services, via gateway) | http://localhost:8080/swagger-ui.html |
 | Health of a service, via gateway | `http://localhost:8080/health/<service-name>` |
 
-Seed logins arrive with identity-service (phase 2).
+### Seed logins (local stack only)
+
+| Role | Email | Password | Notes |
+| --- | --- | --- | --- |
+| SUPER_ADMIN | `superadmin@velvet.test` | `Velvet-Super-2026` | Werkhaus operator. Choose an organization with the `X-Organization-Id` header |
+| ADMIN | `admin@demo.velvet.test` | `Velvet-Demo-2026` | Demo Hospitality Group |
+| AGENT | `nour@demo.velvet.test` | `Velvet-Demo-2026` | Lune Rooftop + Cedar House |
+| AGENT | `karim@demo.velvet.test` | `Velvet-Demo-2026` | Cedar House |
+| AGENT (pending) | `youssef@demo.velvet.test` | `Velvet-Demo-2026` | Login answers `403 BR-14` until an admin approves |
+
+- Demo invite code: **`DEMO-JOIN-26`**. Dashes and letter case are ignored.
+- Demo organization ID: `00000000-0000-4000-a000-000000000001`.
+
+These accounts come from `VELVET_SEED_DEMO=true` and the passwords in `docker-compose.yml`. Production sets only `VELVET_SUPERADMIN_EMAIL` and `VELVET_SUPERADMIN_PASSWORD`, with real values.
+
+### How sign-in works
+
+- `POST /api/auth/login` returns a 15-minute **access token** (RS256 JWT) in the response body. A 14-day **refresh token** is set as an httpOnly cookie, scoped to `/api/auth`.
+- The token carries `org`, `role` and, for agents, `venues`. Every service authorizes from the token without calling identity-service.
+- `POST /api/auth/refresh` rotates the refresh token on every use. Reusing an old refresh token is treated as theft: the whole session chain is revoked.
+- Venue changes, deactivation and organization suspension take effect within 15 minutes for open sessions (at the next refresh), and immediately for new logins.
+- The signing key is generated into the `identity-keys` volume on first local start. In production, mount `private.pem` and `public.pem` at `/keys` and set `VELVET_JWT_GENERATE_IF_MISSING=false`. The public key is published at `/.well-known/jwks.json`.
+- Login, sign-up and refresh are rate-limited per IP (burst of 10, then 1 per second). Public endpoints allow a burst of 20, then 5 per second.
 
 ## Build & test
 
@@ -109,7 +131,7 @@ docker-compose.yml    whole system
 ## Roadmap
 
 1. **Skeleton** ✅: modules, `common`, Eureka, gateway, Postgres + Redis, health per service.
-2. identity-service: organizations, invite codes, sign-up → PENDING → approval, login, RS256 JWT, SUPER_ADMIN seed.
+2. **identity-service** ✅: organizations, invite codes, sign-up → PENDING → approval, login, RS256 JWT, refresh rotation, SUPER_ADMIN seed.
 3. venue-service + guest-service: CRUD, scoping, phone normalization (E.164), find-or-create, labels, blacklist.
 4. reservation-service: availability, requests, bookings, walk-ins, state machine, all BRs, concurrency, Feign + Resilience4j, audit, dashboard, cancellation templates + email.
 5. Frontend: public booking flow, staff dashboard, admin pages.

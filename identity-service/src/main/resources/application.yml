@@ -27,3 +27,28 @@ spring:
 velvet:
   security:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+    # Unauthenticated identity endpoints (all others need a valid access token).
+    public-paths:
+      - /.well-known/**
+      - /api/auth/login
+      - /api/auth/signup
+      - /api/auth/refresh
+      - /api/auth/logout
+  identity:
+    jwt:
+      key-dir: ${VELVET_JWT_KEY_DIR:/keys}
+      # Local development only. In production mount private.pem/public.pem and leave this false.
+      generate-if-missing: ${VELVET_JWT_GENERATE_IF_MISSING:false}
+      access-token-ttl: ${VELVET_ACCESS_TOKEN_TTL:15m}
+      refresh-token-ttl: ${VELVET_REFRESH_TOKEN_TTL:14d}
+    cookie:
+      name: velvet_refresh
+      secure: ${VELVET_COOKIE_SECURE:true}
+      same-site: Lax
+    seed:
+      demo: ${VELVET_SEED_DEMO:false}
+      super-admin-email: ${VELVET_SUPERADMIN_EMAIL:}
+      super-admin-password: ${VELVET_SUPERADMIN_PASSWORD:}
+      demo-password: ${VELVET_DEMO_PASSWORD:}
+
+spring.data.web.pageable.max-page-size: 100

@@ -1,6 +1,7 @@
 package com.werkhaus.velvet.gateway.config;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.cloud.gateway.filter.ratelimit.RedisRateLimiter;
 import org.springframework.cloud.gateway.route.RouteLocator;
@@ -25,7 +26,11 @@ public class RoutesConfig {
     public static final List<String> SERVICES = List.of(IDENTITY, VENUE, GUEST, RESERVATION, EVENT);
 
     @Bean
-    RouteLocator velvetRoutes(RouteLocatorBuilder builder, RedisRateLimiter publicRateLimiter, KeyResolver clientIpKeyResolver) {
+    RouteLocator velvetRoutes(RouteLocatorBuilder builder,
+                              // explicit qualifiers: with two limiters, @Primary would otherwise win for both
+                              @Qualifier("publicRateLimiter") RedisRateLimiter publicRateLimiter,
+                              @Qualifier("authRateLimiter") RedisRateLimiter authRateLimiter,
+                              KeyResolver clientIpKeyResolver) {
         RouteLocatorBuilder.Builder routes = builder.routes()
                 // ---- public (guest-facing, no login, rate limited) ----------------------------
                 .route("public-reservations", r -> r.order(0)
@@ -36,6 +41,12 @@ public class RoutesConfig {
                                 .setRateLimiter(publicRateLimiter)
                                 .setKeyResolver(clientIpKeyResolver)))
                         .uri(lb(RESERVATION)))
+                .route("public-organizations", r -> r.order(0)
+                        .path("/api/public/organizations/**")
+                        .filters(f -> f.requestRateLimiter(c -> c
+                                .setRateLimiter(publicRateLimiter)
+                                .setKeyResolver(clientIpKeyResolver)))
+                        .uri(lb(IDENTITY)))
                 .route("public-venues", r -> r.order(1)
                         .path("/api/public/venues/**")
                         .filters(f -> f.requestRateLimiter(c -> c
@@ -44,6 +55,13 @@ public class RoutesConfig {
                         .uri(lb(VENUE)))
 
                 // ---- identity ---------------------------------------------------------------
+                // Credential endpoints get a tighter per-IP limit (password guessing, sign-up spam).
+                .route("identity-credentials", r -> r.order(9)
+                        .path("/api/auth/login", "/api/auth/signup", "/api/auth/refresh")
+                        .filters(f -> f.requestRateLimiter(c -> c
+                                .setRateLimiter(authRateLimiter)
+                                .setKeyResolver(clientIpKeyResolver)))
+                        .uri(lb(IDENTITY)))
                 .route("identity", r -> r.order(10)
                         .path("/api/auth/**", "/api/organizations/**", "/api/organization/**",
                                 "/api/staff/**", "/api/invite-codes/**", "/.well-known/**")

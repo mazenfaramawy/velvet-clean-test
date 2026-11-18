@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -104,6 +105,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ResponseEntity<ApiError> handleMethod(HttpRequestMethodNotSupportedException ex) {
         return respond(ErrorCode.METHOD_NOT_ALLOWED, null, Map.of());
+    }
+
+    /**
+     * A database constraint caught a conflict the service-level checks missed (e.g. two requests
+     * racing for the same unique value). Services map their own named constraints to specific
+     * BR codes before this point; anything left is a generic 409.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> handleIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Constraint violation: {}", ex.getMostSpecificCause().getMessage());
+        return respond(ErrorCode.CONFLICT, "This conflicts with existing data", Map.of());
     }
 
     @ExceptionHandler(Exception.class)

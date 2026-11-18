@@ -7,7 +7,8 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
     mvn -B -q -pl identity-service -am -DskipTests package
 
 FROM eclipse-temurin:21-jre
-RUN groupadd --system velvet && useradd --system --gid velvet velvet
+RUN groupadd --system velvet && useradd --system --gid velvet velvet \
+    && mkdir -p /keys && chown velvet:velvet /keys && chmod 700 /keys
 WORKDIR /app
 COPY --from=build /src/identity-service/target/app.jar app.jar
 USER velvet
