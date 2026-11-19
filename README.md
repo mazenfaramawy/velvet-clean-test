@@ -3,8 +3,8 @@
 Reservations and guest management for restaurant and nightlife groups in Egypt and MENA, by **Werkhaus**.
 A venue's reservations team runs service from Velvet: time slots, tables, guest requests, walk-ins, check-in, no-shows and guest profiles.
 
-> **Status: Phase 4 (reservations).** The whole backend is working: staff accounts, venue setup, guest profiles, and the full reservation lifecycle with every business rule, concurrency guarantees, audit, notifications and dashboard counters.
-> The frontend arrives in phase 5 (see [Roadmap](#roadmap)).
+> **Status: Phase 5 (frontend).** The full product runs with `docker compose up`: the public booking page, the staff app (service view, tables, guests) and the admin pages, all on top of the backend.
+> Phase 6 adds event passes, the Postman collection and CI (see [Roadmap](#roadmap)).
 
 ---
 
@@ -68,6 +68,9 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 
 | What | URL |
 | --- | --- |
+| **Staff app** (sign in with a seed login below) | http://localhost:3000/app |
+| **Guest booking page** (Lune Rooftop) | http://localhost:3000/book/demo-hospitality/lune-rooftop |
+| Guest: view or cancel a booking | http://localhost:3000/book/cancel |
 | API (gateway) | http://localhost:8080 |
 | Eureka dashboard | http://localhost:8761 |
 | Swagger UI (all services, via gateway) | http://localhost:8080/swagger-ui.html |
@@ -187,6 +190,43 @@ With the stack running, `./scripts/smoke-test.sh` runs 31 end-to-end checks thro
 - A downstream 4xx keeps its code; for example, a BR-12 from guest-service reaches the client as BR-12.
 - If a dependency is down or slow, the caller answers **503 SERVICE_UNAVAILABLE** and writes nothing: remote calls always happen before local writes.
 
+## Frontend
+
+A Next.js (App Router) + TypeScript + Tailwind app in `frontend/`. It talks **only to the gateway**.
+
+**Screens**
+
+| Area | Path | What's there |
+| --- | --- | --- |
+| Guest booking | `/book/[org]/[venue]` | Mobile first: date, time, guests, details. Ends on a "place card" showing the booking code. |
+| Guest manage | `/book/cancel` | Booking code plus phone: view or cancel. |
+| Staff | `/app` | Venue switcher (assigned venues only), date and slot. **Service bar**: covers seated, confirmed and pending against capacity, plus tables reserved, arrived and walk-ins. **Requests queue**: approve on a table, or decline. **Reservations**: status filters, search, and per-row actions (check in with men/women counts, no-show, complete, cancel with message preview, history). Walk-in and new booking are reachable from anywhere. |
+| Staff | `/app/tables` | Every table by room, with its state in the slot. Tap a free table to seat a walk-in there. |
+| Staff | `/app/guests` | Search, category, labels (create and attach), notes, booking history. Blacklist and un-blacklist for admins. |
+| Admin | `/app/admin/setup` | Details and booking rules, time slots (past midnight allowed), rooms and tables, closed dates, the no-show limit. |
+| Admin | `/app/admin/staff`, `/invites`, `/messages` | Staff approvals and venue assignments, invite codes, cancellation messages with a live preview. |
+| Operator | `/app` as SUPER_ADMIN | Choose the organization to work in. Every action there is audited as SUPER_ADMIN. |
+
+**How it works**
+
+- **Sessions.** The access token is kept in memory only. Sessions survive reloads through the httpOnly refresh cookie, with a silent refresh before the token expires.
+- **Live views.** The service bar, lists and tables refresh every 10 s while open.
+- **Actions follow the server.** The actions offered on a reservation come from the server's state machine (`allowedNext`).
+- **i18n-ready.** Every string lives in `messages/en.json`, served through `next-intl`. Layouts use logical CSS properties, so adding `messages/ar.json` switches to Arabic with right-to-left layout.
+- **Design.** Velvet `#4A1426`, ink `#141214`, linen `#F7F3EE` and gold `#B08D57`. Bodoni Moda appears only where the brand speaks: venue names and the booking code. Instrument Sans with tabular figures carries everything a host reads at speed.
+  - Touch targets are 48 px or larger, focus rings are visible, and reduced motion is respected.
+  - Status colours are distinct and always paired with a word, so color is never the only signal.
+
+**Developing the frontend**
+
+```bash
+cd frontend
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8080
+npm ci
+npm run dev                  # http://localhost:3000, against the running gateway
+npm run typecheck && npm run check:i18n && npm run build
+```
+
 ## Build & test
 
 ```bash
@@ -224,5 +264,5 @@ docker-compose.yml    whole system
 2. **identity-service** ✅: organizations, invite codes, sign-up → PENDING → approval, login, RS256 JWT, refresh rotation, SUPER_ADMIN seed.
 3. **venue-service + guest-service** ✅: venue setup, slots across midnight, blackout dates, policies, public venue page, E.164 find-or-create, labels, notes, blacklist, BR-09, per-account login lockout.
 4. **reservation-service** ✅: availability, requests, direct bookings, walk-ins, state machine, every business rule, concurrency guarantees, service tokens, audit, dashboard, cancellation templates, email via Mailpit, per-phone rate limit, smoke test.
-5. Frontend: public booking flow, staff dashboard, admin pages.
+5. **Frontend** ✅: public booking flow, staff app (service bar, requests, reservations, tables, walk-ins, guests), admin pages.
 6. event-service, Swagger polish, Postman collection, CI.

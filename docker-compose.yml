@@ -174,6 +174,19 @@ services:
       EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:-local-only-event}
       VELVET_SEED_DEMO: ${VELVET_SEED_DEMO:-true}
 
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+    image: velvet/frontend:dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   identity-keys:

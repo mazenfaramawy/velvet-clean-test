@@ -1,0 +1,32 @@
+{
+  "name": "velvet-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "check:i18n": "node scripts-check-i18n.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.105.3",
+    "lucide-react": "1.67.0",
+    "next": "16.4.5",
+    "next-intl": "4.14.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.4",
+    "@types/node": "22.20.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "tailwindcss": "4.3.4",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "@swc/core": false
+  }
+}

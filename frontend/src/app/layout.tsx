@@ -1,0 +1,31 @@
+import type { Metadata, Viewport } from "next";
+import { Bodoni_Moda, Instrument_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
+import { Providers } from "@/components/Providers";
+import { rtlLocales } from "@/i18n/request";
+import "./globals.css";
+
+const display = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni", axes: ["opsz"], display: "swap" });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
+
+export const metadata: Metadata = {
+  title: { default: "Velvet", template: "%s · Velvet" },
+  description: "Reservations and guest management for restaurant and nightlife groups.",
+};
+
+export const viewport: Viewport = { themeColor: "#4a1426", width: "device-width", initialScale: 1 };
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+  return (
+    <html lang={locale} dir={rtlLocales.includes(locale) ? "rtl" : "ltr"} className={`${display.variable} ${sans.variable}`}>
+      <body className="min-h-dvh">
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

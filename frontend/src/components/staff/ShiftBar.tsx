@@ -1,0 +1,102 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, Plus, UserPlus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { addDays, formatDay, todayIn } from "@/lib/time";
+import { Button } from "../ui/Button";
+import { useActions } from "./actions/ActionsProvider";
+import { useService } from "./ServiceContext";
+
+/** Venue · date · slot, and the two things a host does most from anywhere: seat a walk-in, take a booking. */
+export function ShiftBar({ title }: { title: string }) {
+  const t = useTranslations("shift");
+  const locale = useLocale();
+  const { venues, venue, setVenueId, date, setDate, slots, slot, setSlotId, timezone, closedReason } = useService();
+  const actions = useActions();
+  const today = todayIn(timezone);
+
+  return (
+    <div className="sticky top-0 z-30 border-b border-line bg-linen/95 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 md:px-6">
+        <h1 className="sr-only">{title}</h1>
+        <label className="sr-only" htmlFor="venue-switcher">{t("venue")}</label>
+        <select
+          id="venue-switcher"
+          value={venue?.id ?? ""}
+          onChange={(e) => setVenueId(e.target.value)}
+          className="font-display min-h-12 max-w-[60vw] truncate rounded-[var(--radius-control)] bg-transparent pe-7 text-[24px] leading-none text-ink hover:bg-ink/5"
+        >
+          {venues.map((v) => (
+            <option key={v.id} value={v.id}>{v.name}</option>
+          ))}
+        </select>
+
+        <div className="flex items-center gap-1" role="group" aria-label={t("date")}>
+          <button className="grid size-11 place-items-center rounded-full hover:bg-ink/5" onClick={() => setDate(addDays(date, -1))} aria-label={t("previousDay")}>
+            <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden />
+          </button>
+          <label className="relative">
+            <span className="sr-only">{t("date")}</span>
+            <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="absolute inset-0 opacity-0" />
+            <span className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-2 text-[15px] font-medium">
+              {date === today ? (
+                <>
+                  {t("todayLabel")}
+                  <span className="ms-2 font-normal text-muted">{formatDay(date, locale, "long")}</span>
+                </>
+              ) : formatDay(date, locale, "long")}
+            </span>
+          </label>
+          <button className="grid size-11 place-items-center rounded-full hover:bg-ink/5" onClick={() => setDate(addDays(date, 1))} aria-label={t("nextDay")}>
+            <ChevronRight className="size-5 rtl:rotate-180" aria-hidden />
+          </button>
+          {date !== today ? (
+            <Button variant="quiet" size="sm" onClick={() => setDate(today)}>{t("backToToday")}</Button>
+          ) : null}
+        </div>
+
+        <div className="ms-auto flex gap-2">
+          <Button variant="secondary" onClick={() => actions.open({ kind: "newBooking" })} disabled={!slot}>
+            <Plus className="size-4" aria-hidden />
+            <span className="hidden sm:inline">{t("newBooking")}</span>
+            <span className="sr-only sm:hidden">{t("newBooking")}</span>
+          </Button>
+          <Button onClick={() => actions.open({ kind: "walkIn" })} disabled={date !== today}>
+            <UserPlus className="size-4" aria-hidden />
+            {t("walkIn")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto px-4 pb-3 md:px-6" role="tablist" aria-label={t("slot")}>
+        {closedReason !== null ? (
+          <p className="text-sm text-st-declined">{t("closed", { reason: closedReason })}</p>
+        ) : slots.length === 0 ? (
+          <p className="text-sm text-muted">{t("noSlots")}</p>
+        ) : (
+          slots.map((s) => {
+            const selected = s.id === slot?.id;
+            const running = Date.now() >= new Date(s.startsAt).getTime() && Date.now() < new Date(s.endsAt).getTime();
+            return (
+              <button
+                key={s.id}
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setSlotId(s.id)}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] ${
+                  selected ? "border-ink bg-ink text-linen" : "border-line-strong bg-paper hover:border-ink"
+                }`}
+              >
+                {running ? <span className="size-2 rounded-full bg-st-arrived" aria-label={t("now")} /> : null}
+                <span className="font-medium">{s.name}</span>
+                <span className={`tabular-nums ${selected ? "text-linen/75" : "text-muted"}`}>
+                  {s.startTime}–{s.endTime}
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
