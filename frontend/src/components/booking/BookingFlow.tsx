@@ -148,10 +148,10 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
                   aria-label={formatDay(d, locale, "long")}
                   onClick={() => { setDate(d); setSlotId(null); }}
                   className={`flex min-h-16 w-14 shrink-0 snap-start flex-col items-center justify-center rounded-[var(--radius-control)] border text-center ${
-                    selected ? "border-velvet bg-velvet text-linen" : "border-line-strong bg-paper"
+                    selected ? "border-velvet bg-velvet text-on-accent" : "border-line-strong bg-paper"
                   }`}
                 >
-                  <span className={`text-xs ${selected ? "text-linen/80" : "text-muted"}`}>{d === v.today ? t("today") : weekday(d, locale)}</span>
+                  <span className={`text-xs ${selected ? "text-on-accent/80" : "text-muted"}`}>{d === v.today ? t("today") : weekday(d, locale)}</span>
                   <span className="text-lg font-semibold tabular-nums">{dayOfMonth(d)}</span>
                 </button>
               );
@@ -191,7 +191,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
                         {s.startTime} – {s.endTime}
                       </span>
                     </span>
-                    <span className={`text-sm ${disabled ? "text-muted" : "text-velvet"}`}>
+                    <span className={`text-sm ${disabled ? "text-muted" : "text-velvet-ink"}`}>
                       {s.state === "FULL" ? t("full") : s.state === "STARTED" ? t("started") : selected ? t("selected") : ""}
                     </span>
                   </button>
@@ -207,7 +207,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
             <p className="text-sm text-muted">
               {t("largerParty", { max: maxParty })}{" "}
               {v.phone ? (
-                <a className="text-velvet underline underline-offset-2" href={`tel:${v.phone}`}>
+                <a className="text-velvet-ink underline underline-offset-2" href={`tel:${v.phone}`}>
                   {v.phone}
                 </a>
               ) : null}

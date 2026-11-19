@@ -142,7 +142,7 @@ function Slots({ venueId }: { venueId: string }) {
         <div className="flex flex-wrap gap-2" role="group" aria-label={t("days")}>
           {DAYS.map((d) => (
             <button type="button" key={d} aria-pressed={form.days.includes(d)} onClick={() => toggle(d)}
-              className={`min-h-11 min-w-14 rounded-full border px-3 text-sm ${form.days.includes(d) ? "border-ink bg-ink text-linen" : "border-line-strong bg-paper"}`}>
+              className={`min-h-11 min-w-14 rounded-full border px-3 text-sm ${form.days.includes(d) ? "border-velvet bg-velvet text-on-accent" : "border-line-strong bg-paper"}`}>
               {td(d)}
             </button>
           ))}

@@ -76,11 +76,14 @@ public class LifecycleService {
                 ReservationEvent.of(ReservationEvent.Kind.DECLINED, id), 0).value();
     }
 
-    /** CONFIRMED → ARRIVED with attendance (BR-10); counts the guest's visit. */
+    /**
+     * CONFIRMED → ARRIVED with the attendance that actually arrived (BR-10). More than booked is
+     * allowed (the host's call) and noted in the audit trail; covers reflect the real head count.
+     */
     public Reservation checkIn(UUID id, int attendedMale, int attendedFemale, UUID tableId) {
         Reservation r = access.load(id);
         r.getStatus().requireTransitionTo(ReservationStatus.ARRIVED);
-        ReservationRules.requireAttendance(attendedMale, attendedFemale, r.getPartySize());
+        int attended = ReservationRules.requireAttendance(attendedMale, attendedFemale);
         TableChoice table = null;
         if (tableId != null && !tableId.equals(r.getTableId())) {
             Table t = ReservationRules.requireTable(venues.snapshot(r.getVenueId(), r.getServiceDate()), tableId);
@@ -88,7 +91,8 @@ public class LifecycleService {
             table = new TableChoice(t.id(), t.label());
         }
         guests.count(r.getGuestId(), new GuestClient.CounterEvent(id, "VISIT"));
-        return store.transition(r.getOrganizationId(), id, ReservationStatus.ARRIVED, "arrived", table,
+        return store.transition(r.getOrganizationId(), id, ReservationStatus.ARRIVED,
+                ReservationRules.arrivalNote(attended, r.getPartySize()), table,
                 attendedMale, attendedFemale, null, 0).value();
     }
 

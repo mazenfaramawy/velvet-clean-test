@@ -54,6 +54,18 @@ public class VenueReservationController {
         return queries.list(venueId, date, slotId, status, q).stream().map(ReservationResponse::of).toList();
     }
 
+    @GetMapping("/requests")
+    @Operation(summary = "Requests waiting for approval, for every upcoming date (nothing waits unseen)")
+    public List<ReservationResponse> requests(@PathVariable UUID venueId) {
+        return queries.pendingRequests(venueId).stream().map(ReservationResponse::of).toList();
+    }
+
+    @GetMapping("/reservations/search")
+    @Operation(summary = "Find a booking on any date by name, phone or booking code (up to 50)")
+    public List<ReservationResponse> search(@PathVariable UUID venueId, @RequestParam String q) {
+        return queries.searchAllDates(venueId, q).stream().map(ReservationResponse::of).toList();
+    }
+
     @PostMapping("/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Direct booking (phone / DM): CONFIRMED immediately")

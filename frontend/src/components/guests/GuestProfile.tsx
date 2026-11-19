@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Crown, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Crown, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -79,10 +79,10 @@ export function GuestProfile({ id }: { id: string }) {
       </header>
 
       {g.blacklisted && g.blacklist ? (
-        <div role="status" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sheet)] bg-st-noshow-bg px-5 py-4 text-white">
+        <div role="status" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sheet)] bg-st-noshow px-5 py-4 text-on-status">
           <div>
             <p className="font-semibold">{g.blacklist.automatic ? t("blacklistedAuto") : t("blacklistedManual")}</p>
-            <p className="text-sm text-white/85">{g.blacklist.reason}</p>
+            <p className="text-sm text-on-status/85">{g.blacklist.reason}</p>
           </div>
           {isAdmin ? <Button variant="secondary" onClick={() => unblacklist.mutate()} busy={unblacklist.isPending}>{t("unblacklist")}</Button> : null}
         </div>
@@ -92,7 +92,7 @@ export function GuestProfile({ id }: { id: string }) {
         <div className="space-y-8">
           <section aria-labelledby="profile-title">
             <h2 id="profile-title" className="mb-3 text-[17px] font-semibold">{t("profile")}</h2>
-            <div className="grid gap-4 rounded-[var(--radius-sheet)] border border-line bg-paper p-5">
+            <div className="grid gap-4 rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card p-5">
               <Field label={t("category")} hint={t("categoryHint")}>
                 {(p) => (
                   <Select {...p} value={g.category?.id ?? ""} onChange={(e) => setCategory.mutate(e.target.value || null)}>
@@ -149,12 +149,17 @@ export function GuestProfile({ id }: { id: string }) {
 
         <section aria-labelledby="history-title">
           <h2 id="history-title" className="mb-3 text-[17px] font-semibold">{t("history")}</h2>
-          <div className="overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper">
+          <div className="overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
             {history.isPending ? <div className="px-5"><Spinner label={t("loading")} /></div> : null}
             {history.data?.items.length === 0 ? <p className="px-5 py-8 text-center text-muted">{t("noHistory")}</p> : null}
             <ul className="divide-y divide-line">
               {history.data?.items.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={r.id}>
+                  {/* opens Tonight on this booking's venue, date and slot, with the row highlighted */}
+                  <Link
+                    href={`/app?venue=${r.venueId}&date=${r.serviceDate}&slot=${r.slotId}&focus=${r.id}`}
+                    className="flex items-center gap-3 px-5 py-3 hover:bg-ink/5"
+                  >
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{r.venueName}</span>
                     <span className="block text-sm text-muted tabular-nums">
@@ -162,6 +167,8 @@ export function GuestProfile({ id }: { id: string }) {
                     </span>
                   </span>
                   <StatusBadge status={r.status} />
+                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  </Link>
                 </li>
               ))}
             </ul>

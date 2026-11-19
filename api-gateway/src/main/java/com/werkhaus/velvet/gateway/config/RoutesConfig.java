@@ -79,7 +79,7 @@ public class RoutesConfig {
                 // ---- venue-scoped paths owned by other services (before /api/venues/**) ------
                 .route("venue-reservations", r -> r.order(10)
                         .path("/api/venues/*/reservations/**", "/api/venues/*/reservations",
-                                "/api/venues/*/walk-ins", "/api/venues/*/availability",
+                                "/api/venues/*/walk-ins", "/api/venues/*/availability", "/api/venues/*/requests",
                                 "/api/venues/*/dashboard", "/api/venues/*/message-templates/**",
                                 "/api/venues/*/message-templates")
                         .uri(lb(RESERVATION)))

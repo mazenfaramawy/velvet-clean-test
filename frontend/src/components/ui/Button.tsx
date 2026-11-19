@@ -4,10 +4,10 @@ type Variant = "primary" | "secondary" | "quiet" | "danger";
 type Size = "md" | "lg" | "sm";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-velvet text-linen hover:bg-velvet-deep disabled:bg-line disabled:text-muted",
+  primary: "bg-velvet text-on-accent hover:bg-velvet-deep disabled:bg-line disabled:text-muted",
   secondary: "bg-paper text-ink border border-line-strong hover:border-ink disabled:text-muted",
   quiet: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted",
-  danger: "bg-paper text-danger border border-danger/40 hover:bg-danger hover:text-white disabled:opacity-50",
+  danger: "bg-paper text-danger border border-danger/40 hover:bg-danger hover:text-on-status disabled:opacity-50",
 };
 const sizes: Record<Size, string> = {
   sm: "min-h-9 px-3 text-sm",

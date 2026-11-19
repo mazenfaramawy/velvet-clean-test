@@ -11,7 +11,10 @@ import { Stepper } from "../../ui/Stepper";
 import { useToast } from "../../ui/Toast";
 import { TablePicker } from "./TablePicker";
 
-/** Seat the party and record who actually came (BR-10: men + women, at most the party size). */
+/**
+ * Seat the party and record who actually came (BR-10: men + women, at least one). More people than
+ * booked is allowed: the host makes that call at the door, and the difference is recorded.
+ */
 export function CheckInDialog({ reservation: r, onClose }: { reservation: Reservation; onClose: () => void }) {
   const t = useTranslations("actions");
   const toast = useToast();
@@ -21,7 +24,8 @@ export function CheckInDialog({ reservation: r, onClose }: { reservation: Reserv
   const board = useBoard(r.table ? undefined : r.venueId, r.serviceDate, r.slotId);
   const checkIn = useReservationAction<{ attendedMale: number; attendedFemale: number; tableId?: string }>((id) => `/api/reservations/${id}/check-in`);
   const total = male + female;
-  const valid = total >= 1 && total <= r.partySize;
+  const valid = total >= 1 && total <= 200;
+  const extra = total - r.partySize;
 
   return (
     <Dialog
@@ -45,15 +49,21 @@ export function CheckInDialog({ reservation: r, onClose }: { reservation: Reserv
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <p className="mb-2 text-sm font-medium">{t("men")}</p>
-          <Stepper value={male} onChange={setMale} max={r.partySize} label={t("men")} />
+          <Stepper value={male} onChange={setMale} max={200} label={t("men")} />
         </div>
         <div>
           <p className="mb-2 text-sm font-medium">{t("women")}</p>
-          <Stepper value={female} onChange={setFemale} max={r.partySize} label={t("women")} />
+          <Stepper value={female} onChange={setFemale} max={200} label={t("women")} />
         </div>
       </div>
-      <p className={`mt-4 text-[15px] tabular-nums ${valid ? "text-muted" : "text-st-declined"}`} aria-live="polite">
-        {valid ? t("attendedOf", { total, party: r.partySize }) : total < 1 ? t("attendedNone") : t("attendedTooMany", { party: r.partySize })}
+      <p className={`mt-4 text-[15px] tabular-nums ${!valid ? "text-st-declined" : extra > 0 ? "font-medium text-st-requested" : "text-muted"}`} aria-live="polite">
+        {!valid
+          ? t("attendedNone")
+          : extra > 0
+            ? t("attendedExtra", { total, extra, party: r.partySize })
+            : extra === 0
+              ? t("attendedAll", { party: r.partySize })
+              : t("attendedOf", { total, party: r.partySize })}
       </p>
       {!r.table ? (
         <div className="mt-6">

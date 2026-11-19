@@ -2,37 +2,66 @@
 
 /*
  * Velvet design tokens.
- * Brand: velvet (actions, selection), ink (text), linen (page), gold (highlights only).
- * Status colours each have their own hue AND always ship with a text label.
+ *
+ * Two themes share one set of names: light (default) and dark "service mode"
+ * ([data-theme="dark"] on <html>), for hosts working in dark rooms.
+ *
+ * Surfaces: linen = page canvas, paper = cards/controls. Cards also get shadow-card,
+ *   because canvas vs paper alone is too close to separate them.
+ * velvet   = the ONE accent fill: primary buttons, selected state. Text on it: on-accent.
+ * velvet-ink = the accent as text on paper (lighter than the fill in dark mode).
+ * line     = dividers (decorative). line-strong = control and free-table edges (>= 3:1).
+ * Status   = st-<name> is a saturated colour that works as text on paper AND as a solid
+ *   fill with on-status text (>= 4.5:1 both ways, both themes). st-<name>-bg is a tint.
+ *   Active statuses (requested, confirmed, seated) are solid; finished ones recede.
+ *   Status colour always ships with a word, never colour alone.
+ * brand-*  = fixed brand colours (sidebar rail, booking card, auth panel); same in both themes.
  */
 @theme {
-  --color-velvet: #4a1426;
-  --color-velvet-deep: #35101c;
-  --color-velvet-soft: #f1e4e6;
-  --color-ink: #141214;
-  --color-muted: #6b6266;
-  --color-linen: #f7f3ee;
-  --color-paper: #fffdfa;
-  --color-line: #e4dcd2;
-  --color-line-strong: #cfc4b7;
-  --color-gold: #b08d57;
-  --color-gold-soft: #f3ead9;
+  --color-linen: #f2f1f4;
+  --color-paper: #ffffff;
+  --color-line: #e2e0e6;
+  --color-line-strong: #8c8693;
+  --color-ink: #17141a;
+  --color-muted: #5a5560;
 
-  --color-st-requested: #8a5a00;
-  --color-st-requested-bg: #f6e8cc;
-  --color-st-confirmed: #2d4a8a;
-  --color-st-confirmed-bg: #e1e7f5;
-  --color-st-arrived: #1d6a4a;
-  --color-st-arrived-bg: #daeee3;
-  --color-st-completed: #5a5558;
-  --color-st-completed-bg: #eae6e2;
-  --color-st-declined: #8c2f39;
-  --color-st-declined-bg: #f6e0e2;
-  --color-st-noshow: #ffffff;
-  --color-st-noshow-bg: #7a1f1f;
-  --color-st-cancelled: #6b6266;
-  --color-danger: #9b2335;
-  --color-success: #1d6a4a;
+  --color-velvet: #8a1c3c;
+  --color-velvet-deep: #6e1530;
+  --color-velvet-soft: #f7e7ec;
+  --color-velvet-ink: #8a1c3c;
+  --color-on-accent: #ffffff;
+
+  --color-gold: #94702c;
+  --color-gold-soft: #f8efdc;
+
+  --color-on-status: #ffffff;
+  --color-st-requested: #a64b05;
+  --color-st-requested-bg: #fdf0dc;
+  --color-st-confirmed: #1d4ed8;
+  --color-st-confirmed-bg: #e3ebfd;
+  --color-st-arrived: #13733a;
+  --color-st-arrived-bg: #e0f4e7;
+  --color-st-completed: #5b6170;
+  --color-st-completed-bg: #e9eaee;
+  --color-st-declined: #b42318;
+  --color-st-declined-bg: #fde6e3;
+  --color-st-noshow: #7f1d1d;
+  --color-st-noshow-bg: #fbe3e3;
+  --color-st-cancelled: #6a6570;
+  --color-danger: #b42318;
+  --color-success: #13733a;
+
+  --color-brand: #5c1229;
+  --color-brand-text: #fbf3f5;
+  --color-brand-gold: #e8cf9b;
+  --color-rail: #2a0a15;
+  --color-rail-text: #f6eaee;
+  --color-rail-muted: #c9a9b4;
+  --color-rail-active: #f6eaee;
+  --color-rail-active-text: #5c1229;
+
+  --shadow-card: 0 1px 2px rgb(23 20 26 / 0.05), 0 2px 6px rgb(23 20 26 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(23 20 26 / 0.18);
 
   --font-display: var(--font-bodoni), "Didot", "Bodoni 72", Georgia, serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -42,6 +71,50 @@
 }
 
 @layer base {
+  /* Service mode: same names, dark values. Solids are toned down so nothing glares in a dark room. */
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-linen: #0f0d11;
+    --color-paper: #1a171d;
+    --color-line: #2e2a32;
+    --color-line-strong: #77707f;
+    --color-ink: #f1eef3;
+    --color-muted: #aaa4b0;
+
+    --color-velvet: #b8325e;
+    --color-velvet-deep: #c94b73;
+    --color-velvet-soft: #3a1823;
+    --color-velvet-ink: #f08fae;
+    --color-on-accent: #ffffff;
+
+    --color-gold: #d9b36b;
+    --color-gold-soft: #3a3020;
+
+    --color-on-status: #0b0a0c;
+    --color-st-requested: #e0952b;
+    --color-st-requested-bg: #3a280b;
+    --color-st-confirmed: #5b8def;
+    --color-st-confirmed-bg: #172548;
+    --color-st-arrived: #34a865;
+    --color-st-arrived-bg: #0f2e1c;
+    --color-st-completed: #9a9fac;
+    --color-st-completed-bg: #26272d;
+    --color-st-declined: #f07a6a;
+    --color-st-declined-bg: #3d1916;
+    --color-st-noshow: #e5534b;
+    --color-st-noshow-bg: #3d1414;
+    --color-st-cancelled: #8f8996;
+    --color-danger: #f07a6a;
+    --color-success: #34a865;
+
+    --color-rail: #120609;
+    --color-rail-active: #3d1a27;
+    --color-rail-active-text: #f6eaee;
+
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.6);
+  }
+
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
@@ -59,8 +132,12 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
+  /* the rail is always dark: focus ring goes light there */
+  [data-rail] :focus-visible {
+    outline-color: var(--color-rail-text);
+  }
   dialog::backdrop {
-    background: rgb(20 18 20 / 0.45);
+    background: rgb(15 13 17 / 0.55);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -77,12 +154,12 @@
     font-family: var(--font-display);
     font-optical-sizing: auto;
   }
-  /* pending covers in the service bar: hatched gold so it never reads as "booked" */
-  .hatch-gold {
+  /* pending covers / held tables: hatched amber so it never reads as "booked" */
+  .hatch-pending {
     background-image: repeating-linear-gradient(
       -45deg,
-      var(--color-gold) 0 4px,
-      color-mix(in srgb, var(--color-gold) 55%, white) 4px 8px
+      var(--color-st-requested) 0 4px,
+      color-mix(in srgb, var(--color-st-requested) 45%, var(--color-paper)) 4px 8px
     );
   }
 }

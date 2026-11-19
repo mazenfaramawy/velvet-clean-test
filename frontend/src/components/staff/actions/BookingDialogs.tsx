@@ -43,7 +43,8 @@ export function WalkInDialog({ tableId: initialTable, onClose }: { tableId?: str
   const t = useTranslations("actions");
   const toast = useToast();
   const refresh = useInvalidateService();
-  const { venue, date, slot } = useService();
+  const { venue, date, slot: chosen, currentSlot } = useService();
+  const slot = chosen ?? currentSlot;
   const board = useBoard(venue?.id, date, slot?.id);
   const [party, setParty] = useState(2);
   const [male, setMale] = useState(1);
@@ -52,7 +53,7 @@ export function WalkInDialog({ tableId: initialTable, onClose }: { tableId?: str
   const [guest, setGuest] = useState({ fullName: "", phone: "", email: "" });
   const create = useMutation({
     mutationFn: () => api.post<Reservation>(`/api/venues/${venue!.id}/walk-ins`, {
-      partySize: party, attendedMale: male, attendedFemale: female, slotId: slot?.id,
+      partySize: Math.max(party, male + female), attendedMale: male, attendedFemale: female, slotId: slot?.id,
       fullName: guest.fullName.trim(), phone: guest.phone.trim(), email: guest.email.trim() || undefined,
       tableId: tableId ?? undefined,
     }),
@@ -64,16 +65,16 @@ export function WalkInDialog({ tableId: initialTable, onClose }: { tableId?: str
   return (
     <Dialog open wide onClose={onClose} title={t("walkInTitle")} description={slot ? t("walkInInto", { slot: slot.name }) : undefined}
       footer={<><Button variant="quiet" onClick={onClose}>{t("back")}</Button>
-        <Button busy={create.isPending} disabled={total < 1 || total > party || guest.fullName.trim().length < 2 || guest.phone.trim().length < 6} onClick={() => create.mutate()}>
+        <Button busy={create.isPending} disabled={total < 1 || guest.fullName.trim().length < 2 || guest.phone.trim().length < 6} onClick={() => create.mutate()}>
           {t("seatWalkIn")}
         </Button></>}>
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-6">
           <div><p className="mb-2 text-sm font-medium">{t("party")}</p><Stepper value={party} onChange={(v) => { setParty(v); setMale(Math.ceil(v / 2)); setFemale(Math.floor(v / 2)); }} min={1} max={30} label={t("party")} /></div>
-          <div><p className="mb-2 text-sm font-medium">{t("men")}</p><Stepper value={male} onChange={setMale} max={party} label={t("men")} /></div>
-          <div><p className="mb-2 text-sm font-medium">{t("women")}</p><Stepper value={female} onChange={setFemale} max={party} label={t("women")} /></div>
+          <div><p className="mb-2 text-sm font-medium">{t("men")}</p><Stepper value={male} onChange={setMale} max={200} label={t("men")} /></div>
+          <div><p className="mb-2 text-sm font-medium">{t("women")}</p><Stepper value={female} onChange={setFemale} max={200} label={t("women")} /></div>
         </div>
-        {total > party ? <p className="text-sm text-st-declined">{t("attendedTooMany", { party })}</p> : null}
+        {total > party ? <p className="text-sm font-medium text-st-requested">{t("walkInExtra", { total, party })}</p> : null}
         <GuestFields value={guest} onChange={setGuest} errors={errors} />
         <div>
           <p className="mb-2 text-sm font-medium">{t("table")}</p>
@@ -90,8 +91,8 @@ export function NewBookingDialog({ tableId: initialTable, onClose }: { tableId?:
   const t = useTranslations("actions");
   const toast = useToast();
   const refresh = useInvalidateService();
-  const { venue, date, slots, slot: currentSlot } = useService();
-  const [slotId, setSlotId] = useState(currentSlot?.id ?? slots[0]?.id ?? "");
+  const { venue, date, slots, slot: chosen, currentSlot } = useService();
+  const [slotId, setSlotId] = useState((chosen ?? currentSlot)?.id ?? slots[0]?.id ?? "");
   const slot = slots.find((s) => s.id === slotId);
   const board = useBoard(venue?.id, date, slotId);
   const [party, setParty] = useState(2);

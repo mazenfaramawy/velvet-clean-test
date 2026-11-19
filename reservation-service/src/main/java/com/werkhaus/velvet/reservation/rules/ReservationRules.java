@@ -80,19 +80,37 @@ public final class ReservationRules {
                 "Unknown or archived table", Map.of("tableId", "not a bookable table of this venue")));
     }
 
-    /** BR-10: attended = male + female, 1 ≤ attended ≤ party size. */
-    public static int requireAttendance(int male, int female, int partySize) {
+    /** Upper sanity limit for one party's attendance (typing errors, not policy). */
+    public static final int MAX_ATTENDANCE = 200;
+
+    /**
+     * BR-10: attended = male + female and at least one person arrived. The host may admit more
+     * people than were booked (an exception they decide at the door); it is recorded, not refused.
+     */
+    public static int requireAttendance(int male, int female) {
         if (male < 0 || female < 0) {
             throw new BusinessRuleException(ErrorCode.BR_10, "Attendance cannot be negative",
                     Map.of("attendedMale", "must be ≥ 0", "attendedFemale", "must be ≥ 0"));
         }
         int attended = male + female;
-        if (attended < 1 || attended > partySize) {
-            throw new BusinessRuleException(ErrorCode.BR_10,
-                    "Attended (" + attended + ") must be between 1 and the party size (" + partySize + ")",
-                    Map.of("attended", "must be between 1 and " + partySize));
+        if (attended < 1) {
+            throw new BusinessRuleException(ErrorCode.BR_10, "Count at least one arriving guest",
+                    Map.of("attended", "must be at least 1"));
+        }
+        if (attended > MAX_ATTENDANCE) {
+            throw new BusinessRuleException(ErrorCode.BR_10, "Attendance looks wrong: " + attended + " people",
+                    Map.of("attended", "must be at most " + MAX_ATTENDANCE));
         }
         return attended;
+    }
+
+    /** "arrived 6, booked for 4 (+2)": how check-in differs from the booking, for the audit trail. */
+    public static String arrivalNote(int attended, int partySize) {
+        if (attended == partySize) {
+            return "arrived";
+        }
+        int diff = attended - partySize;
+        return "arrived " + attended + ", booked for " + partySize + " (" + (diff > 0 ? "+" : "") + diff + ")";
     }
 
     /** BR-08 (timing): a no-show only once the grace period after the arrival time has passed. */

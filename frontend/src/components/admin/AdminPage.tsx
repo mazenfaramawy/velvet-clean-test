@@ -24,7 +24,7 @@ export function AdminPage({ title, intro, actions, children }: { title: string; 
 
 export function Section({ title, description, children, aside }: { title: string; description?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section className="rounded-[var(--radius-sheet)] border border-line bg-paper">
+    <section className="rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div>
           <h2 className="text-[17px] font-semibold">{title}</h2>

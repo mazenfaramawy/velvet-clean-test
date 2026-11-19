@@ -149,7 +149,7 @@ public class BookingService {
                               GuestDetails guest, UUID tableId) {
         UUID org = access.organizationId();
         Instant now = clock.instant();
-        int attended = ReservationRules.requireAttendance(attendedMale, attendedFemale, partySize);
+        int attended = ReservationRules.requireAttendance(attendedMale, attendedFemale);
 
         Snapshot today = venues.snapshot(venueId, LocalDate.now(clock.withZone(ZoneOffset.UTC)));
         if (!today.date().equals(today.today())) {

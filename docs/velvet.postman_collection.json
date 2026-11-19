@@ -2579,7 +2579,7 @@
           }
         },
         {
-          "name": "✗ Check in more people than booked → 400 BR-10",
+          "name": "✗ Check in nobody → 400 BR-10",
           "event": [
             {
               "listen": "test",
@@ -2625,7 +2625,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"attendedMale\": 2,\n  \"attendedFemale\": 1\n}",
+              "raw": "{\n  \"attendedMale\": 0,\n  \"attendedFemale\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2635,14 +2635,15 @@
           }
         },
         {
-          "name": "✓ Check in 1 man, 1 woman → ARRIVED",
+          "name": "✓ Check in 3 for a booking of 2 (the host's exception) → ARRIVED",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('three seated', () => pm.expect(pm.response.json().attendedMale + pm.response.json().attendedFemale).to.eql(3));"
                 ]
               }
             }
@@ -2679,7 +2680,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"attendedMale\": 1,\n  \"attendedFemale\": 1\n}",
+              "raw": "{\n  \"attendedMale\": 2,\n  \"attendedFemale\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"

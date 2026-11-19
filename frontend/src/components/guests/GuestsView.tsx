@@ -44,7 +44,7 @@ export function GuestsView() {
         </Button>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper">
+      <div className="mt-6 overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
         {guests.isPending ? <div className="px-5"><Spinner label={t("loading")} /></div> : null}
         {guests.isError ? <div className="p-5"><ErrorNote error={guests.error} /></div> : null}
         {guests.data?.items.length === 0 ? <div className="p-5"><Empty title={t("none")}>{t("noneHint")}</Empty></div> : null}
@@ -65,7 +65,7 @@ export function GuestsView() {
                   ))}
                 </span>
                 <span className="w-28 text-end text-sm text-muted tabular-nums">{t("visits", { count: g.visitCount })}</span>
-                {g.blacklisted ? <span className="rounded-full bg-st-noshow-bg px-2.5 py-0.5 text-xs text-white">{t("blacklisted")}</span> : null}
+                {g.blacklisted ? <span className="rounded-full bg-st-noshow px-2.5 py-0.5 text-xs font-medium text-on-status">{t("blacklisted")}</span> : null}
               </Link>
             </li>
           ))}

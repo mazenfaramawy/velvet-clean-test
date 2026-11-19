@@ -25,23 +25,23 @@ export function ServiceBar({ counters }: { counters: Counters | undefined }) {
       </div>
 
       <div
-        className="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-line"
+        className="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-line ring-1 ring-inset ring-line"
         role="img"
         aria-label={c ? t("meterLabel", { seated: c.coversSeated, confirmed: c.coversConfirmed, pending: c.coversPending, capacity: c.capacity }) : t("label")}
       >
         {c ? (
           <>
-            <span className="h-full bg-ink" style={{ width: pct(c.coversSeated) }} />
-            <span className="h-full bg-velvet" style={{ width: pct(c.coversConfirmed) }} />
-            <span className="hatch-gold h-full" style={{ width: pct(c.coversPending) }} />
+            <span className="h-full bg-st-arrived" style={{ width: pct(c.coversSeated) }} />
+            <span className="h-full bg-st-confirmed" style={{ width: pct(c.coversConfirmed) }} />
+            <span className="hatch-pending h-full" style={{ width: pct(c.coversPending) }} />
           </>
         ) : null}
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-[15px] sm:grid-cols-3 xl:grid-cols-6">
-        <Stat swatch="bg-ink" label={t("seated")} value={c?.coversSeated} />
-        <Stat swatch="bg-velvet" label={t("confirmed")} value={c?.coversConfirmed} />
-        <Stat swatch="hatch-gold" label={t("pending")} value={c?.coversPending} />
+        <Stat swatch="bg-st-arrived" label={t("seated")} value={c?.coversSeated} />
+        <Stat swatch="bg-st-confirmed" label={t("confirmed")} value={c?.coversConfirmed} />
+        <Stat swatch="hatch-pending" label={t("pending")} value={c?.coversPending} />
         <Stat label={t("tables")} value={c ? `${c.tablesReserved} / ${c.tablesTotal}` : undefined} />
         <Stat label={t("arrived")} value={c ? t("arrivedValue", { parties: c.arrivedParties, covers: c.arrivedCovers }) : undefined} />
         <Stat label={t("walkIns")} value={c?.walkIns} />

@@ -98,14 +98,14 @@ export function DoorView() {
         <div aria-live="assertive">
           {outcome ? (
             outcome.ok ? (
-              <div className="rounded-[var(--radius-sheet)] bg-st-arrived px-6 py-8 text-white">
+              <div className="rounded-[var(--radius-sheet)] bg-st-arrived px-6 py-8 text-on-status">
                 <p className="text-lg">{t("welcome")}</p>
                 <p className="font-display mt-1 text-[40px] leading-tight">{outcome.result.guestName}</p>
                 <p className="mt-3 text-xl font-semibold">{t("admits", { count: outcome.result.admits })}</p>
-                <p className="mt-1 text-white/85">{outcome.result.eventName}</p>
+                <p className="mt-1 text-on-status/85">{outcome.result.eventName}</p>
               </div>
             ) : (
-              <div className="rounded-[var(--radius-sheet)] bg-st-noshow-bg px-6 py-8 text-white">
+              <div className="rounded-[var(--radius-sheet)] bg-st-noshow px-6 py-8 text-on-status">
                 <p className="text-lg">{t("stop")}</p>
                 <p className="mt-1 text-[28px] font-semibold leading-tight">{outcome.message}</p>
               </div>

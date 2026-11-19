@@ -53,7 +53,7 @@ export function LoginForm() {
       </form>
       <p className="mt-8 text-[15px] text-muted">
         {t("newHere")}{" "}
-        <Link href="/app/signup" className="font-medium text-velvet underline underline-offset-2">{t("join")}</Link>
+        <Link href="/app/signup" className="font-medium text-velvet-ink underline underline-offset-2">{t("join")}</Link>
       </p>
     </AuthLayout>
   );

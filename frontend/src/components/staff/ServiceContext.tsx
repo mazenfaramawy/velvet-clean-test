@@ -13,8 +13,11 @@ interface ServiceValue {
   date: string;
   setDate: (d: string) => void;
   slots: SlotOnDate[];
+  /** null = "All day" (every slot of the date). */
   slot: SlotOnDate | null;
-  setSlotId: (id: string) => void;
+  setSlotId: (id: string | null) => void;
+  /** The slot running now, else the next one today, else the first: for walk-ins and the tables view. */
+  currentSlot: SlotOnDate | null;
   closedReason: string | null;
   timezone: string;
   loading: boolean;
@@ -53,17 +56,12 @@ export function ServiceProvider({ children }: { children: React.ReactNode }) {
   const schedule = useSchedule(venue?.id, date);
   const slots = schedule.data?.slots ?? [];
 
-  // Default to the slot running now, else the next one, else the first.
+  // A chosen slot that doesn't run on the new date falls back to "All day".
   useEffect(() => {
-    if (!slots.length) {
-      setSlotId(null);
-      return;
-    }
-    if (slots.some((s) => s.id === slotId)) return;
-    const now = Date.now();
-    const current = slots.find((s) => now < new Date(s.endsAt).getTime());
-    setSlotId((current ?? slots[0]!).id);
+    if (slotId && slots.length && !slots.some((s) => s.id === slotId)) setSlotId(null);
   }, [slots, slotId]);
+  const now = Date.now();
+  const currentSlot = slots.find((s) => now < new Date(s.endsAt).getTime()) ?? slots[0] ?? null;
 
   const value: ServiceValue = {
     venues: list,
@@ -85,6 +83,7 @@ export function ServiceProvider({ children }: { children: React.ReactNode }) {
     slots,
     slot: slots.find((s) => s.id === slotId) ?? null,
     setSlotId,
+    currentSlot,
     closedReason: schedule.data?.closed ? schedule.data.closedReason ?? "" : null,
     timezone,
     loading: venues.isPending || schedule.isPending,

@@ -317,16 +317,20 @@ class ReservationFlowIT {
         }
 
         @Test
-        void br10_attendanceMustAddUpWithinTheParty() {
+        void br10_attendanceIsWhatActuallyArrived_evenMoreThanBooked() {
             String id = direct(agent, dinner, 4, t4.id(), phone()).id();
-            Res tooMany = action(agent, id, "check-in", Map.of("attendedMale", 3, "attendedFemale", 2));
-            assertThat(tooMany.status()).isEqualTo(400);
-            assertThat(tooMany.code()).isEqualTo("BR-10");
-            Res ok = action(agent, id, "check-in", Map.of("attendedMale", 2, "attendedFemale", 1));
-            assertThat(ok.status_()).isEqualTo("ARRIVED");
+            Res nobody = action(agent, id, "check-in", Map.of("attendedMale", 0, "attendedFemale", 0));
+            assertThat(nobody.status()).isEqualTo(400);
+            assertThat(nobody.code()).isEqualTo("BR-10");
+            Res extra = action(agent, id, "check-in", Map.of("attendedMale", 3, "attendedFemale", 3));
+            assertThat(extra.status()).as("the host admits two more than booked").isEqualTo(200);
+            assertThat(extra.status_()).isEqualTo("ARRIVED");
+            assertThat(extra.body().path("attendedMale").asInt() + extra.body().path("attendedFemale").asInt()).isEqualTo(6);
             JsonNode c = counters(dinner);
-            assertThat(c.path("coversSeated").asInt()).as("seats what actually arrived").isEqualTo(3);
-            assertThat(c.path("arrivedCovers").asInt()).isEqualTo(3);
+            assertThat(c.path("coversSeated").asInt()).as("seats what actually arrived").isEqualTo(6);
+            assertThat(c.path("coversConfirmed").asInt()).isZero();
+            assertThat(call(HttpMethod.GET, "/api/reservations/" + id + "/audit", admin, null).body().findValuesAsText("reason"))
+                    .contains("arrived 6, booked for 4 (+2)");
         }
 
         @Test
@@ -347,6 +351,37 @@ class ReservationFlowIT {
             assertThat(dup.code()).isEqualTo("BR-13");
             assertThat(publicRequest(late, today, 2, p).status()).as("another slot the same day is fine").isEqualTo(201);
         }
+    }
+
+    @Test
+    void requestsForEveryUpcomingDateAreInTheQueue() {
+        String p = phone();
+        publicRequest(dinner, today.plusDays(1), 2, p);          // tomorrow
+        publicRequest(late, today.plusDays(5), 4, phone());        // next week
+        publicRequest(brunch, today, 2, phone());                  // today
+        Res queue = call(HttpMethod.GET, "/api/venues/" + venue.id + "/requests", agent, null);
+        assertThat(queue.status()).isEqualTo(200);
+        assertThat(queue.body().findValuesAsText("serviceDate"))
+                .containsExactly(today.toString(), today.plusDays(1).toString(), today.plusDays(5).toString());
+        clock.set(Instant.parse("2026-11-18T17:01:00Z")); // brunch is over
+        assertThat(call(HttpMethod.GET, "/api/venues/" + venue.id + "/requests", agent, null).body().size()).isEqualTo(2);
+        assertThat(call(HttpMethod.GET, "/api/venues/" + venue.id + "/requests", TestJwt.admin(UUID.randomUUID()), null)
+                .body().size()).as("another organization sees nothing").isZero();
+    }
+
+    @Test
+    void searchFindsABookingOnAnyDate() {
+        String p = phone();
+        String code = publicRequest(late, today.plusDays(3), 2, p).body().path("bookingCode").asText();
+        Res byPhone = call(HttpMethod.GET, "/api/venues/" + venue.id + "/reservations/search?q=" + p, agent, null);
+        assertThat(byPhone.body().findValuesAsText("bookingCode")).containsExactly(code);
+        String spaced = p.substring(0, 4) + " " + p.substring(4, 7) + " " + p.substring(7);
+        assertThat(call(HttpMethod.GET, "/api/venues/" + venue.id + "/reservations/search?q=" + spaced, agent, null)
+                .body().findValuesAsText("bookingCode")).as("typed with spaces").containsExactly(code);
+        Res byCode = call(HttpMethod.GET, "/api/venues/" + venue.id + "/reservations/search?q=" + code.toLowerCase(), agent, null);
+        assertThat(byCode.body().findValuesAsText("serviceDate")).containsExactly(today.plusDays(3).toString());
+        assertThat(call(HttpMethod.GET, "/api/venues/" + venue.id + "/reservations/search?q=" + p, TestJwt.agent(org, UUID.randomUUID()), null)
+                .status()).isEqualTo(403);
     }
 
     // ------------------------------------------------------------------------------- VIP, walk-in, lifecycle

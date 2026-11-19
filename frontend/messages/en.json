@@ -81,7 +81,10 @@
       "AGENT": "Agent"
     },
     "events": "Events",
-    "door": "Door"
+    "door": "Door",
+    "themeDark": "Service mode",
+    "themeLight": "Light mode",
+    "themeHint": "Dark screen for low-light rooms"
   },
   "superAdmin": {
     "title": "Choose an organization",
@@ -102,7 +105,8 @@
     "closed": "Closed on this date. {reason}",
     "noSlots": "No slots run on this date.",
     "now": "Running now",
-    "todayLabel": "Today"
+    "todayLabel": "Today",
+    "allDay": "All day"
   },
   "service": {
     "label": "Covers in this slot",
@@ -124,7 +128,7 @@
     "noVenuesHint": "An admin can add one in Venue setup, or assign you to a venue.",
     "requests": "Requests",
     "noRequests": "No requests waiting",
-    "noRequestsHint": "New online requests for this slot appear here.",
+    "noRequestsHint": "New online requests appear here as soon as guests send them.",
     "vip": "High-caliber guest",
     "requestLine": "{count, plural, one {# guest} other {# guests}} at {time}",
     "received": "Received {day}",
@@ -132,11 +136,17 @@
     "decline": "Decline",
     "reservations": "Reservations",
     "search": "Search reservations",
-    "searchPlaceholder": "Name, phone or booking code",
+    "searchPlaceholder": "Find a booking: name, phone or code",
     "filter": "Filter by status",
     "all": "All",
     "noMatch": "Nothing matches “{q}”.",
-    "noReservations": "No reservations in this slot yet."
+    "noReservations": "No reservations in this slot yet.",
+    "requestsHint": "Every request waiting for approval, whatever its date.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "requestSlot": "{slot}, {count, plural, one {# guest} other {# guests}} at {time}",
+    "searchAll": "Results from every date",
+    "allDayTitle": "Every slot today"
   },
   "row": {
     "review": "Review",
@@ -154,7 +164,8 @@
     "noTable": "no table yet",
     "walkIn": "walk-in",
     "attended": "{m} men, {f} women",
-    "moreFor": "More for {name}"
+    "moreFor": "More for {name}",
+    "on": "{day}"
   },
   "actions": {
     "back": "Back",
@@ -185,7 +196,6 @@
     "women": "Women",
     "attendedOf": "{total} of {party} arrived",
     "attendedNone": "Count at least one guest.",
-    "attendedTooMany": "More than the {party} booked. Make a new booking for extra guests.",
     "seatGuests": "Seat {count, plural, one {# guest} other {# guests}}",
     "seated": "{name} is seated",
     "noShowTitle": "Mark {name} as a no-show?",
@@ -232,7 +242,10 @@
     "arrivalHint": "Defaults to {start}",
     "note": "Note (optional)",
     "confirmBooking": "Confirm booking",
-    "booked": "Booked {name}, code {code}"
+    "booked": "Booked {name}, code {code}",
+    "attendedAll": "All {party} arrived",
+    "attendedExtra": "{total} arrived: {extra} more than the {party} booked. They'll be seated and recorded.",
+    "walkInExtra": "{total} people for a party of {party}: the party grows to {total}."
   },
   "tables": {
     "title": "Tables",
@@ -249,7 +262,13 @@
     "seats": "{min}–{max}",
     "tileLabel": "Table {table}, {state}",
     "partyAt": "{count, plural, one {# guest} other {# guests}} at {time}",
-    "tapToSeat": "Tap a free table to seat a walk-in there."
+    "tapToSeat": "Tap a free table to seat a walk-in there.",
+    "tile": {
+      "FREE": "Free",
+      "REQUESTED": "Held",
+      "RESERVED": "Reserved",
+      "SEATED": "Seated"
+    }
   },
   "guests": {
     "title": "Guests",

@@ -3,10 +3,11 @@
 # Usage: ./scripts/smoke-test.sh            (stack started with `docker compose up`, demo seed on)
 #        GATEWAY=http://host:8080 ./scripts/smoke-test.sh
 # Re-runnable: every run uses fresh phone numbers and books for tomorrow (Cairo time).
+# It sends real guest notifications through whatever SMTP is configured: run it against Mailpit
+# (the default), not against a real mail provider.
 set -uo pipefail
 
 G=${GATEWAY:-http://localhost:8080}
-MAILPIT=${MAILPIT:-http://localhost:8025}
 ORG=demo-hospitality
 LUNE=00000000-0000-4000-a000-000000000101
 PASSWORD=Velvet-Demo-2026
@@ -31,8 +32,8 @@ req() { # method path token body -> writes body to $OUT, prints status
 body() { cat /tmp/velvet-smoke.json; }
 login() { curl -s "$G/api/auth/login" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$2\"}" | j 'd["accessToken"]'; }
 phone() { printf '0101%07d' "$((RUN * 1000 + $1))"; }
-mail_to() { # address -> subjects of messages sent to it
-  curl -s "$MAILPIT/api/v1/search?query=to:$1" | j '" | ".join(m["Subject"] for m in d.get("messages",[]))'; }
+sent_mail() { # reservation id -> subjects Velvet recorded as SENT by email (works with any mail provider)
+  curl -s "$G/api/reservations/$1/notifications" -H "Authorization: Bearer $ADMIN" | j '" | ".join(n["subject"] for n in d if n["channel"]=="EMAIL" and n["status"]=="SENT")'; }
 
 echo "Velvet smoke test against $G (booking date $D)"
 ADMIN=$(login admin@demo.velvet.test $PASSWORD)
@@ -77,12 +78,12 @@ st=$(req POST "/api/reservations/$RID/approve" "$NOUR" "{\"tableId\":\"$TABLE\"}
 check "approving twice is refused (BR-07)" "409 BR-07" "$st $(body | j 'd["code"]')"
 st=$(req POST "/api/reservations/$RID/no-show" "$NOUR")
 check "no-show before the grace period is refused (BR-08)" "409 BR-08" "$st $(body | j 'd["code"]')"
-st=$(req POST "/api/reservations/$RID/check-in" "$NOUR" '{"attendedMale":2,"attendedFemale":1}')
-check "attendance above the party is refused (BR-10)" "400 BR-10" "$st $(body | j 'd["code"]')"
+st=$(req POST "/api/reservations/$RID/check-in" "$NOUR" '{"attendedMale":0,"attendedFemale":0}')
+check "checking in nobody is refused (BR-10)" "400 BR-10" "$st $(body | j 'd["code"]')"
 GUEST=$(curl -s "$G/api/reservations/$RID" -H "Authorization: Bearer $NOUR" | j 'd["guest"]["id"]')
 VISITS_BEFORE=$(curl -s "$G/api/guests/$GUEST" -H "Authorization: Bearer $NOUR" | j 'd["visitCount"]')
-st=$(req POST "/api/reservations/$RID/check-in" "$NOUR" '{"attendedMale":1,"attendedFemale":1}')
-check "check-in with attendance" "200 ARRIVED" "$st $(body | j 'd["status"]')"
+st=$(req POST "/api/reservations/$RID/check-in" "$NOUR" '{"attendedMale":2,"attendedFemale":1}')
+check "host admits one more than booked" "200 ARRIVED 3" "$st $(body | j 'd["status"]') $(body | j 'd["attendedMale"]+d["attendedFemale"]')"
 VISITS_AFTER=$(curl -s "$G/api/guests/$GUEST" -H "Authorization: Bearer $NOUR" | j 'd["visitCount"]')
 check "guest-service counted the visit" "$((VISITS_BEFORE + 1))" "$VISITS_AFTER"
 st=$(req POST "/api/reservations/$RID/complete" "$NOUR")
@@ -119,9 +120,9 @@ st=$(req POST "/api/public/reservations/$C4/cancel" "" "{\"phone\":\"$P4\"}")
 check "guest cancels with code + phone" "200 CANCELLED" "$st $(body | j 'd["status"]')"
 sleep 2
 check "guest got 'request received' and 'confirmed' emails" "true" \
-  "$(s=$(mail_to "$E1"); [[ "$s" == *"received your request"* && "$s" == *"confirmed"* ]] && echo true)"
+  "$(s=$(sent_mail "$RID"); [[ "$s" == *"received your request"* && "$s" == *"confirmed"* ]] && echo true)"
 check "cancellation email uses the admin's message" "true" \
-  "$(s=$(mail_to "$E3"); [[ "$s" == *"about your booking"* ]] && echo true)"
+  "$(s=$(sent_mail "$DID"); [[ "$s" == *"about your booking"* ]] && echo true)"
 
 echo "Counters, permissions, limits"
 req GET "/api/venues/$LUNE/dashboard?date=$D&slotId=$SLOT1" "$ADMIN" >/dev/null

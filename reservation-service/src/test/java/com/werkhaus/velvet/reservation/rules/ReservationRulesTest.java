@@ -132,19 +132,23 @@ class ReservationRulesTest {
     class Br10Attendance {
         @Test
         void maleAndFemaleAddUp() {
-            assertThat(ReservationRules.requireAttendance(2, 3, 6)).isEqualTo(5);
-            assertThat(ReservationRules.requireAttendance(0, 4, 4)).isEqualTo(4);
+            assertThat(ReservationRules.requireAttendance(2, 3)).isEqualTo(5);
+            assertThat(ReservationRules.requireAttendance(0, 4)).isEqualTo(4);
         }
 
         @Test
-        void moreThanThePartyIsRejected() {
-            assertRule(() -> ReservationRules.requireAttendance(3, 2, 4), "BR-10");
+        void moreThanBookedIsTheHostsCall() {
+            assertThat(ReservationRules.requireAttendance(3, 3)).as("6 arrive for a booking of 4").isEqualTo(6);
+            assertThat(ReservationRules.arrivalNote(6, 4)).isEqualTo("arrived 6, booked for 4 (+2)");
+            assertThat(ReservationRules.arrivalNote(3, 4)).isEqualTo("arrived 3, booked for 4 (-1)");
+            assertThat(ReservationRules.arrivalNote(4, 4)).isEqualTo("arrived");
         }
 
         @Test
-        void nobodyOrNegativeIsRejected() {
-            assertRule(() -> ReservationRules.requireAttendance(0, 0, 4), "BR-10");
-            assertRule(() -> ReservationRules.requireAttendance(-1, 3, 4), "BR-10");
+        void nobodyNegativeOrImplausibleIsRejected() {
+            assertRule(() -> ReservationRules.requireAttendance(0, 0), "BR-10");
+            assertRule(() -> ReservationRules.requireAttendance(-1, 3), "BR-10");
+            assertRule(() -> ReservationRules.requireAttendance(150, 51), "BR-10");
         }
     }
 

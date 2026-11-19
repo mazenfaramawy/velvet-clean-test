@@ -3,6 +3,7 @@ import { Bodoni_Moda, Instrument_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { Providers } from "@/components/Providers";
+import { themeBootScript } from "@/components/ui/ThemeToggle";
 import { rtlLocales } from "@/i18n/request";
 import "./globals.css";
 
@@ -14,13 +15,16 @@ export const metadata: Metadata = {
   description: "Reservations and guest management for restaurant and nightlife groups.",
 };
 
-export const viewport: Viewport = { themeColor: "#4a1426", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#2a0a15", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const messages = await getMessages();
   return (
-    <html lang={locale} dir={rtlLocales.includes(locale) ? "rtl" : "ltr"} className={`${display.variable} ${sans.variable}`}>
+    <html lang={locale} dir={rtlLocales.includes(locale) ? "rtl" : "ltr"} className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className="min-h-dvh">
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
           <Providers>{children}</Providers>

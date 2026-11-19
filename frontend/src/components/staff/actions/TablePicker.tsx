@@ -47,11 +47,11 @@ export function TablePicker({
                 key={x.id}
                 onClick={() => onChange(x.id)}
                 className={`flex min-h-14 min-w-20 flex-col items-center justify-center rounded-[var(--radius-control)] border px-3 ${
-                  value === x.id ? "border-velvet bg-velvet text-linen" : "border-line-strong bg-paper hover:border-ink"
+                  value === x.id ? "border-velvet bg-velvet text-on-accent" : "border-line-strong bg-paper hover:border-ink"
                 }`}
               >
                 <span className="font-semibold">{x.label}</span>
-                <span className={`text-xs tabular-nums ${value === x.id ? "text-linen/80" : "text-muted"}`}>
+                <span className={`text-xs tabular-nums ${value === x.id ? "text-on-accent/80" : "text-muted"}`}>
                   {t("seats", { min: x.minSeats, max: x.maxSeats })}
                 </span>
               </button>

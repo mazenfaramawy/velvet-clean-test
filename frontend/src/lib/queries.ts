@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "./api";
 import type {
   Area, AuditEntry, Blackout, Board, DaySchedule, DiningTable, Guest, GuestCategory, GuestLabel, GuestNote,
@@ -35,12 +35,41 @@ export const useBoard = (venueId?: string, date?: string, slotId?: string) =>
     refetchInterval: LIVE,
   });
 
+/** Boards for several slots at once (the "All day" service bar adds them up). */
+export const useBoards = (venueId: string | undefined, date: string, slotIds: string[]) =>
+  useQueries({
+    queries: slotIds.map((slotId) => ({
+      queryKey: keys.board(venueId ?? "", date, slotId),
+      queryFn: () => api.get<Board>(`/api/venues/${venueId}/availability${qs({ date, slotId })}`),
+      enabled: !!venueId && !!date,
+      refetchInterval: LIVE,
+    })),
+  });
+
 export const useReservations = (venueId?: string, date?: string, filters: { slotId?: string; status?: ReservationStatus; q?: string } = {}) =>
   useQuery({
     queryKey: [...keys.reservations(venueId ?? "", date ?? ""), filters],
     queryFn: () => api.get<Reservation[]>(`/api/venues/${venueId}/reservations${qs({ date, ...filters })}`),
     enabled: !!venueId && !!date,
     refetchInterval: LIVE,
+    placeholderData: (prev) => prev,
+  });
+
+/** Every request waiting for approval at the venue, any upcoming date (live). */
+export const useRequests = (venueId?: string) =>
+  useQuery({
+    queryKey: ["reservations", "requests", venueId],
+    queryFn: () => api.get<Reservation[]>(`/api/venues/${venueId}/requests`),
+    enabled: !!venueId,
+    refetchInterval: LIVE,
+  });
+
+/** Find a booking on any date by name, phone or booking code. */
+export const useReservationSearch = (venueId?: string, q?: string) =>
+  useQuery({
+    queryKey: ["reservations", "search", venueId, q],
+    queryFn: () => api.get<Reservation[]>(`/api/venues/${venueId}/reservations/search${qs({ q })}`),
+    enabled: !!venueId && !!q && q.length >= 2,
     placeholderData: (prev) => prev,
   });
 

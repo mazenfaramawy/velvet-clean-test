@@ -28,6 +28,15 @@ spring:
     port: ${SMTP_PORT:1025}
     username: ${SMTP_USERNAME:}
     password: ${SMTP_PASSWORD:}
+    # Real providers (Gmail, Brevo, SES…) need auth + STARTTLS; Mailpit needs neither.
+    # Timeouts so a slow mail server can never hang a booking.
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   flyway:
     # One schema per service; this service owns "reservation" and nothing else.
     schemas: reservation

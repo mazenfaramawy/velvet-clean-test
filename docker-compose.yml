@@ -159,8 +159,13 @@ services:
       VELVET_SEED_DEMO: ${VELVET_SEED_DEMO:-true}
       VELVET_SERVICE_SECRET_RESERVATION: ${VELVET_SERVICE_SECRET_RESERVATION:-local-only-reservation-client}
       VELVET_EMAIL_ENABLED: ${VELVET_EMAIL_ENABLED:-true}
+      VELVET_EMAIL_FROM: ${VELVET_EMAIL_FROM:-Velvet <no-reply@velvet.test>}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
 
   event-service:
     <<: *service

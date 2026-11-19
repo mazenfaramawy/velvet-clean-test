@@ -152,7 +152,7 @@ REQUESTED ──▶ DECLINED | CANCELLED          CONFIRMED ──▶ CANCELLED
 | BR-07: only requests can be approved or declined | 409 |
 | BR-08: no-show only from CONFIRMED, after the grace period | 409 |
 | BR-09: automatic blacklist after repeated no-shows | n/a (applied automatically) |
-| BR-10: attendance adds up, within the party | 400 |
+| BR-10: attendance adds up (men + women ≥ 1); hosts may admit more than booked, and the difference is audited | 400 |
 | BR-12: phone normalization | 400 |
 | BR-13: one active booking per phone per slot | 409 |
 

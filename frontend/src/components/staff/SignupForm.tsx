@@ -23,7 +23,7 @@ export function SignupForm() {
   if (submit.isSuccess) {
     return (
       <AuthLayout title={t("doneTitle")} intro={t("doneBody")}>
-        <Link href="/app/login" className="inline-flex min-h-12 items-center rounded-[var(--radius-control)] bg-velvet px-5 font-medium text-linen">
+        <Link href="/app/login" className="inline-flex min-h-12 items-center rounded-[var(--radius-control)] bg-velvet px-5 font-medium text-on-accent">
           {t("toSignIn")}
         </Link>
       </AuthLayout>
@@ -53,7 +53,7 @@ export function SignupForm() {
       </form>
       <p className="mt-8 text-[15px] text-muted">
         {t("haveAccount")}{" "}
-        <Link href="/app/login" className="font-medium text-velvet underline underline-offset-2">{t("signIn")}</Link>
+        <Link href="/app/login" className="font-medium text-velvet-ink underline underline-offset-2">{t("signIn")}</Link>
       </p>
     </AuthLayout>
   );

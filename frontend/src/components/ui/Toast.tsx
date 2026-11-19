@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
             className={`pointer-events-auto max-w-md rounded-[var(--radius-control)] px-4 py-3 text-[15px] shadow-[0_8px_30px_rgb(20_18_20/0.18)] ${
-              t.tone === "error" ? "bg-danger text-white" : t.tone === "info" ? "bg-paper text-ink border border-line" : "bg-ink text-linen"
+              t.tone === "error" ? "bg-danger text-on-status" : t.tone === "info" ? "bg-paper text-ink border border-line" : "bg-ink text-paper"
             }`}
           >
             {t.text}

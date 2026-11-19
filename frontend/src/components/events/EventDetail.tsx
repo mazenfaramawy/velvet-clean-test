@@ -60,7 +60,7 @@ export function EventDetail({ id }: { id: string }) {
         <Link href="/app/door" className="inline-flex min-h-12 items-center rounded-[var(--radius-control)] border border-line-strong bg-paper px-4 font-medium">{t("door")}</Link>
         {isAdmin && e.status === "ACTIVE" ? <Button variant="quiet" busy={cancel.isPending} onClick={() => cancel.mutate()}>{t("cancelEvent")}</Button> : null}
       </div>
-      <div className="mt-6 overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper">
+      <div className="mt-6 overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
         {passes.isPending ? <div className="px-5"><Spinner label={t("loading")} /></div> : null}
         {passes.data?.length === 0 ? <p className="px-5 py-8 text-center text-muted">{t("noPasses")}</p> : null}
         <ul className="divide-y divide-line">

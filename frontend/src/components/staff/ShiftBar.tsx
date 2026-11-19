@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Plus, UserPlus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { addDays, formatDay, todayIn } from "@/lib/time";
 import { Button } from "../ui/Button";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { useActions } from "./actions/ActionsProvider";
 import { useService } from "./ServiceContext";
 
@@ -56,7 +57,9 @@ export function ShiftBar({ title }: { title: string }) {
         </div>
 
         <div className="ms-auto flex gap-2">
-          <Button variant="secondary" onClick={() => actions.open({ kind: "newBooking" })} disabled={!slot}>
+          {/* phones have no rail: the switch lives here */}
+          <span className="md:hidden"><ThemeToggle variant="icon" /></span>
+          <Button variant="secondary" onClick={() => actions.open({ kind: "newBooking" })} disabled={!slots.length}>
             <Plus className="size-4" aria-hidden />
             <span className="hidden sm:inline">{t("newBooking")}</span>
             <span className="sr-only sm:hidden">{t("newBooking")}</span>
@@ -74,7 +77,12 @@ export function ShiftBar({ title }: { title: string }) {
         ) : slots.length === 0 ? (
           <p className="text-sm text-muted">{t("noSlots")}</p>
         ) : (
-          slots.map((s) => {
+          [
+          <button key="all" role="tab" aria-selected={!slot} onClick={() => setSlotId(null)}
+            className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[15px] font-medium ${!slot ? "border-ink bg-ink text-linen" : "border-line-strong bg-paper hover:border-ink"}`}>
+            {t("allDay")}
+          </button>,
+          ...slots.map((s) => {
             const selected = s.id === slot?.id;
             const running = Date.now() >= new Date(s.startsAt).getTime() && Date.now() < new Date(s.endsAt).getTime();
             return (
@@ -84,17 +92,18 @@ export function ShiftBar({ title }: { title: string }) {
                 aria-selected={selected}
                 onClick={() => setSlotId(s.id)}
                 className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] ${
-                  selected ? "border-ink bg-ink text-linen" : "border-line-strong bg-paper hover:border-ink"
+                  selected ? "border-velvet bg-velvet text-on-accent" : "border-line-strong bg-paper hover:border-ink"
                 }`}
               >
                 {running ? <span className="size-2 rounded-full bg-st-arrived" aria-label={t("now")} /> : null}
                 <span className="font-medium">{s.name}</span>
-                <span className={`tabular-nums ${selected ? "text-linen/75" : "text-muted"}`}>
+                <span className={`tabular-nums ${selected ? "text-on-accent/80" : "text-muted"}`}>
                   {s.startTime}–{s.endTime}
                 </span>
               </button>
             );
-          })
+          }),
+          ]
         )}
       </div>
     </div>

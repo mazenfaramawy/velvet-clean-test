@@ -15,7 +15,7 @@ export function OrganizationPicker({ onChoose, onSignOut }: { onChoose: (o: Orga
     <main className="mx-auto max-w-xl px-4 py-16">
       <h1 className="font-display text-4xl">{t("title")}</h1>
       <p className="mt-3 text-muted">{t("intro")}</p>
-      <div className="mt-8 divide-y divide-line rounded-[var(--radius-sheet)] border border-line bg-paper">
+      <div className="mt-8 divide-y divide-line rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
         {orgs.isPending ? <div className="px-5"><Spinner label={t("loading")} /></div> : null}
         {orgs.isError ? <div className="p-5"><ErrorNote error={orgs.error} /></div> : null}
         {orgs.data?.map((o) => (

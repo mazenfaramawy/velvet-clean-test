@@ -56,6 +56,28 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
                              @Param("date") LocalDate date, @Param("slot") UUID slotId,
                              @Param("status") ReservationStatus status, @Param("q") String query);
 
+    /** Every request still waiting for a decision whose slot hasn't ended yet, on any date. */
+    @Query("""
+            select r from Reservation r
+            where r.organizationId = :org and r.venueId = :venue
+              and r.status = com.werkhaus.velvet.reservation.domain.ReservationStatus.REQUESTED
+              and r.slotEndsAt > :now
+            order by r.slotStartsAt, r.createdAt
+            """)
+    List<Reservation> pendingRequests(@Param("org") UUID organizationId, @Param("venue") UUID venueId, @Param("now") Instant now);
+
+    /** Find a booking whatever its date: name, phone or booking code. Most recent first. */
+    @Query("""
+            select r from Reservation r
+            where r.organizationId = :org and r.venueId = :venue
+              and (lower(r.guestName) like lower(concat('%', cast(:q as string), '%'))
+                   or r.guestPhone like concat('%', cast(:q as string), '%')
+                   or r.bookingCode = upper(cast(:q as string)))
+            order by r.slotStartsAt desc
+            """)
+    List<Reservation> searchAllDates(@Param("org") UUID organizationId, @Param("venue") UUID venueId,
+                                     @Param("q") String query, Pageable pageable);
+
     List<Reservation> findByOrganizationIdAndVenueIdAndServiceDateAndSlotId(UUID organizationId, UUID venueId,
                                                                            LocalDate date, UUID slotId);
 

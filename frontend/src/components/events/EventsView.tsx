@@ -43,7 +43,7 @@ export function EventsView() {
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t("venue")}>
           {venues.map((v) => (
             <button key={v.id} onClick={() => setVenueId(v.id)} aria-pressed={v.id === venue?.id}
-              className={`min-h-11 rounded-full border px-4 text-[15px] ${v.id === venue?.id ? "border-ink bg-ink text-linen" : "border-line-strong bg-paper"}`}>
+              className={`min-h-11 rounded-full border px-4 text-[15px] ${v.id === venue?.id ? "border-velvet bg-velvet text-on-accent" : "border-line-strong bg-paper"}`}>
               {v.name}
             </button>
           ))}
@@ -56,7 +56,7 @@ export function EventsView() {
         <ul className="grid gap-3 md:grid-cols-2">
           {events.data?.map((e) => (
             <li key={e.id}>
-              <Link href={`/app/events/${e.id}`} className={`block rounded-[var(--radius-sheet)] border border-line bg-paper p-5 hover:border-ink ${e.status === "CANCELLED" ? "opacity-60" : ""}`}>
+              <Link href={`/app/events/${e.id}`} className={`block rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card p-5 hover:border-ink ${e.status === "CANCELLED" ? "opacity-60" : ""}`}>
                 <p className="text-sm text-muted">
                   {e.date === todayIn(e.timezone) ? t("tonight") : formatDay(e.date, locale, "long")}, {formatTime(e.startsAt, e.timezone)}–{formatTime(e.endsAt, e.timezone)}
                 </p>
