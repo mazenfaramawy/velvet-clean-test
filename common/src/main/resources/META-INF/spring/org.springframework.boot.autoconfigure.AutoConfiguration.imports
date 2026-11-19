@@ -5,3 +5,4 @@ com.werkhaus.velvet.common.audit.VelvetAopAutoConfiguration
 com.werkhaus.velvet.common.openapi.VelvetOpenApiAutoConfiguration
 com.werkhaus.velvet.common.audit.VelvetTransactionAutoConfiguration
 com.werkhaus.velvet.common.feign.VelvetFeignAutoConfiguration
+com.werkhaus.velvet.common.service.VelvetServiceTokenAutoConfiguration

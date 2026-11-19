@@ -52,6 +52,14 @@ services:
       timeout: 3s
       retries: 20
 
+  # Catches every email the stack sends (no real guest is ever emailed locally).
+  # Inbox: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
   eureka-server:
     build:
       context: .
@@ -82,6 +90,7 @@ services:
       VELVET_PUBLIC_RATE_BURST: ${VELVET_PUBLIC_RATE_BURST:-20}
       VELVET_AUTH_RATE_PER_SECOND: ${VELVET_AUTH_RATE_PER_SECOND:-1}
       VELVET_AUTH_RATE_BURST: ${VELVET_AUTH_RATE_BURST:-10}
+      VELVET_PHONE_RATE_BURST: ${VELVET_PHONE_RATE_BURST:-5}
       VELVET_LOG_FORMAT: ${VELVET_LOG_FORMAT:-logstash}
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
@@ -109,6 +118,7 @@ services:
       VELVET_SUPERADMIN_EMAIL: ${VELVET_SUPERADMIN_EMAIL:-superadmin@velvet.test}
       VELVET_SUPERADMIN_PASSWORD: ${VELVET_SUPERADMIN_PASSWORD:-Velvet-Super-2026}
       VELVET_DEMO_PASSWORD: ${VELVET_DEMO_PASSWORD:-Velvet-Demo-2026}
+      VELVET_SERVICE_SECRET_RESERVATION: ${VELVET_SERVICE_SECRET_RESERVATION:-local-only-reservation-client}
     volumes:
       - identity-keys:/keys
 
@@ -147,6 +157,10 @@ services:
       RESERVATION_DB_USER: reservation_svc
       RESERVATION_DB_PASSWORD: ${RESERVATION_DB_PASSWORD:-local-only-reservation}
       VELVET_SEED_DEMO: ${VELVET_SEED_DEMO:-true}
+      VELVET_SERVICE_SECRET_RESERVATION: ${VELVET_SERVICE_SECRET_RESERVATION:-local-only-reservation-client}
+      VELVET_EMAIL_ENABLED: ${VELVET_EMAIL_ENABLED:-true}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
 
   event-service:
     <<: *service

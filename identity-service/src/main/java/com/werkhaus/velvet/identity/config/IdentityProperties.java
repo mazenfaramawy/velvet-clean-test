@@ -6,9 +6,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** {@code velvet.identity.*} */
 @ConfigurationProperties("velvet.identity")
-public record IdentityProperties(Jwt jwt, Cookie cookie, Seed seed, Lockout lockout) {
+public record IdentityProperties(Jwt jwt, Cookie cookie, Seed seed, Lockout lockout,
+                                 java.util.Map<String, String> serviceClients) {
 
     public IdentityProperties {
+        // client id -> secret, for service-to-service tokens (blank secrets are ignored)
+        serviceClients = serviceClients == null ? java.util.Map.of() : java.util.Map.copyOf(serviceClients);
         lockout = lockout == null ? new Lockout(10, Duration.ofMinutes(15)) : lockout;
         jwt = jwt == null ? new Jwt(null, false, null, null) : jwt;
         cookie = cookie == null ? new Cookie(null, true, null) : cookie;

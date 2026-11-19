@@ -86,7 +86,9 @@ public class VelvetSecurityAutoConfiguration {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(props.allPublicPaths().toArray(String[]::new)).permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/internal/**").authenticated()
+                        // service tokens are for service-to-service endpoints only
+                        .anyRequest().access(ServiceTokenRestriction.staffOnly()))
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(new VelvetJwtConverter()))
                         .authenticationEntryPoint(handlers.authenticationEntryPoint())

@@ -31,6 +31,20 @@ public class RateLimitConfig {
         return new RedisRateLimiter(props.authRateLimit().replenishRate(), props.authRateLimit().burstCapacity(), 1);
     }
 
+    /**
+     * Per phone on public booking requests: up to {@code burst} quickly, then one per minute
+     * (1 token/s refill, each request costs 60 tokens).
+     */
+    @Bean
+    RedisRateLimiter phoneRateLimiter(GatewayProperties props) {
+        return new RedisRateLimiter(1, props.phoneRateLimit().burstCapacity() * 60, 60);
+    }
+
+    @Bean
+    PhoneKeyResolver phoneKeyResolver(com.fasterxml.jackson.databind.ObjectMapper json) {
+        return new PhoneKeyResolver(json);
+    }
+
     @Bean
     @Primary
     KeyResolver clientIpKeyResolver(GatewayProperties props) {

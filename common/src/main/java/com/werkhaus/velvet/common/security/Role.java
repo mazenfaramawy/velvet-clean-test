@@ -7,7 +7,12 @@ public enum Role {
     /** Runs one organization: venues, setup, staff approval, blacklist. */
     ADMIN,
     /** Runs service at the venues assigned to them. */
-    AGENT;
+    AGENT,
+    /**
+     * A Velvet service acting for one organization when no staff member is involved (e.g. a guest's
+     * public booking). Short-lived, only accepted on /internal/** endpoints.
+     */
+    SERVICE;
 
     public String authority() {
         return "ROLE_" + name();

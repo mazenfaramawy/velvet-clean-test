@@ -60,6 +60,25 @@ public class TokenService {
         return new IssuedAccessToken(value, expiresAt, props.jwt().accessTokenTtl().toSeconds());
     }
 
+    /** A 5-minute token letting a Velvet service act for one organization on /internal/** endpoints. */
+    public IssuedAccessToken issueServiceToken(String clientId, UUID organizationId) {
+        Instant now = clock.instant();
+        Instant expiresAt = now.plus(java.time.Duration.ofMinutes(5));
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(VelvetClaims.ISSUER)
+                .subject(UUID.nameUUIDFromBytes(("service:" + clientId).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString())
+                .id(UUID.randomUUID().toString())
+                .issuedAt(now)
+                .expiresAt(expiresAt)
+                .claim(VelvetClaims.ROLE, Role.SERVICE.name())
+                .claim(VelvetClaims.NAME, clientId)
+                .claim(VelvetClaims.ORGANIZATION_ID, organizationId.toString())
+                .build();
+        JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(keys.signingKey().getKeyID()).build();
+        return new IssuedAccessToken(encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(),
+                expiresAt, 300);
+    }
+
     public record IssuedAccessToken(String value, Instant expiresAt, long expiresInSeconds) {
     }
 }

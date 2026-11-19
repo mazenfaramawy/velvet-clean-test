@@ -30,12 +30,21 @@ public class RoutesConfig {
                               // explicit qualifiers: with two limiters, @Primary would otherwise win for both
                               @Qualifier("publicRateLimiter") RedisRateLimiter publicRateLimiter,
                               @Qualifier("authRateLimiter") RedisRateLimiter authRateLimiter,
-                              KeyResolver clientIpKeyResolver) {
+                              @Qualifier("phoneRateLimiter") RedisRateLimiter phoneRateLimiter,
+                              KeyResolver clientIpKeyResolver,
+                              PhoneKeyResolver phoneKeyResolver) {
         RouteLocatorBuilder.Builder routes = builder.routes()
                 // ---- public (guest-facing, no login, rate limited) ----------------------------
+                // booking requests: limited per IP *and* per phone (body cached to read the phone)
+                .route("public-reservation-requests", r -> r.order(0)
+                        .path("/api/public/venues/*/*/reservation-requests")
+                        .filters(f -> f
+                                .cacheRequestBody(String.class)
+                                .requestRateLimiter(c -> c.setRateLimiter(publicRateLimiter).setKeyResolver(clientIpKeyResolver))
+                                .requestRateLimiter(c -> c.setRateLimiter(phoneRateLimiter).setKeyResolver(phoneKeyResolver)))
+                        .uri(lb(RESERVATION)))
                 .route("public-reservations", r -> r.order(0)
                         .path("/api/public/venues/*/*/availability",
-                                "/api/public/venues/*/*/reservation-requests",
                                 "/api/public/reservations/**")
                         .filters(f -> f.requestRateLimiter(c -> c
                                 .setRateLimiter(publicRateLimiter)

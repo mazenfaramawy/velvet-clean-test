@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /** Boots reservation-service against a real Postgres: migrations run, health is UP, the API is locked. */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "eureka.client.enabled=false")
+        properties = {"eureka.client.enabled=false", "velvet.seed.demo=true"})
 class ReservationServiceApplicationIT {
 
     @Container
@@ -30,6 +30,17 @@ class ReservationServiceApplicationIT {
 
     @Autowired
     ObjectMapper json;
+
+    @Autowired
+    com.werkhaus.velvet.reservation.repository.ReservationRepository reservations;
+
+    @Test
+    void demoSeedLoadsEveryStatusWithItsAuditTrail() {
+        assertThat(reservations.count()).isGreaterThanOrEqualTo(30);
+        assertThat(reservations.findAll().stream().map(r -> r.getStatus()).distinct())
+                .hasSize(com.werkhaus.velvet.reservation.domain.ReservationStatus.values().length);
+        assertThat(reservations.findByBookingCode("DEM0C0DE")).isPresent();
+    }
 
     @Test
     void healthIsUp() throws Exception {

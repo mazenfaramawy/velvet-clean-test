@@ -20,6 +20,14 @@ spring:
         default_schema: reservation
         jdbc:
           time_zone: UTC
+  messages:
+    basename: i18n/notifications
+    fallback-to-system-locale: false
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
   flyway:
     # One schema per service; this service owns "reservation" and nothing else.
     schemas: reservation
@@ -29,3 +37,18 @@ spring:
 velvet:
   security:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+  seed:
+    demo: ${VELVET_SEED_DEMO:false}
+  # Acts for guests on public bookings: gets short-lived service tokens from identity-service
+  service-client:
+    id: reservation-service
+    secret: ${VELVET_SERVICE_SECRET_RESERVATION:}
+  notifications:
+    email:
+      enabled: ${VELVET_EMAIL_ENABLED:false}
+      from: ${VELVET_EMAIL_FROM:Velvet <no-reply@velvet.test>}
+    reminder-lead-time: ${VELVET_REMINDER_LEAD_TIME:PT3H}
+    reminder-interval: PT5M
+
+# The mail health check only matters when email is switched on
+management.health.mail.enabled: ${VELVET_EMAIL_ENABLED:false}

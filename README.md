@@ -3,8 +3,8 @@
 Reservations and guest management for restaurant and nightlife groups in Egypt and MENA, by **Werkhaus**.
 A venue's reservations team runs service from Velvet: time slots, tables, guest requests, walk-ins, check-in, no-shows and guest profiles.
 
-> **Status: Phase 3 (venues and guests).** Staff accounts, venue setup (areas, tables, slots, blackout dates, policies) and guest profiles (phone matching, labels, notes, blacklist) are in place.
-> Reservations arrive in phase 4 (see [Roadmap](#roadmap)).
+> **Status: Phase 4 (reservations).** The whole backend is working: staff accounts, venue setup, guest profiles, and the full reservation lifecycle with every business rule, concurrency guarantees, audit, notifications and dashboard counters.
+> The frontend arrives in phase 5 (see [Roadmap](#roadmap)).
 
 ---
 
@@ -72,6 +72,7 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 | Eureka dashboard | http://localhost:8761 |
 | Swagger UI (all services, via gateway) | http://localhost:8080/swagger-ui.html |
 | Health of a service, via gateway | `http://localhost:8080/health/<service-name>` |
+| Emails sent to guests (Mailpit) | http://localhost:8025 |
 
 ### Seed logins (local stack only)
 
@@ -85,6 +86,8 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 
 - Demo venues: **Lune Rooftop** (`lune-rooftop`) and **Cedar House** (`cedar-house`). Each has an indoor and an outdoor area, 18 tables, and the slots Brunch 16:00–19:00, Slot 1 19:00–22:00 and Slot 2 22:00–00:00, every day.
 - 30 demo guests in the categories VIP (high caliber), Regular and New, with labels and visit history. One guest, Hazem Salah, was blacklisted automatically after 3 no-shows.
+- About 30 demo reservations in every status, for today and tomorrow. Booking **`DEM0C0DE`** (tomorrow, Lune Rooftop, phone `0100 222 3344`) is there to try public lookup and cancellation.
+- Four cancellation messages: Fully booked, Private event, Weather (outdoor), At guest's request.
 - Demo invite code: **`DEMO-JOIN-26`**. Dashes and letter case are ignored.
 - Demo organization ID: `00000000-0000-4000-a000-000000000001`.
 
@@ -116,9 +119,71 @@ These accounts come from `VELVET_SEED_DEMO=true` and the passwords in `docker-co
 - Only admins can blacklist or un-blacklist. A guest is blacklisted automatically on reaching the organization's no-show threshold (BR-09, default 3). Every change is audited.
 - Visit and no-show counting is idempotent per reservation, so a retry never double-counts.
 
+### Reservations
+
+The lifecycle is an explicit state machine (`ReservationStatus`). Any move not listed below returns 409.
+
+```
+(new) ──public──▶ REQUESTED ──approve──▶ CONFIRMED ──check-in──▶ ARRIVED ──complete──▶ COMPLETED
+(new) ──direct──▶ CONFIRMED                 │  └──no-show──▶ NO_SHOW
+(new) ──walk-in─────────────────────────────────────────────▶ ARRIVED
+REQUESTED ──▶ DECLINED | CANCELLED          CONFIRMED ──▶ CANCELLED
+```
+
+**Rules and the error codes they return**
+
+| Rule | Error |
+| --- | --- |
+| BR-01: slot must run on the date | 400 |
+| BR-02: capacity | 409 |
+| BR-03: one active reservation per table per slot | 409 |
+| BR-04: party fits the table | 400 |
+| BR-05: booking window | 400 |
+| BR-06: blacklisted guest declined automatically | 403 |
+| BR-07: only requests can be approved or declined | 409 |
+| BR-08: no-show only from CONFIRMED, after the grace period | 409 |
+| BR-09: automatic blacklist after repeated no-shows | n/a (applied automatically) |
+| BR-10: attendance adds up, within the party | 400 |
+| BR-12: phone normalization | 400 |
+| BR-13: one active booking per phone per slot | 409 |
+
+**What staff can do with a reservation**
+
+- **Approve** a request onto a table; it becomes CONFIRMED.
+- **Book directly** (phone or DM); it is CONFIRMED immediately.
+- **Add a walk-in**; it is ARRIVED immediately. It goes into the slot running now, including last night's slot if that runs past midnight, otherwise the next slot today.
+- **Check in** a confirmed booking with the male and female head count.
+- **Mark a no-show**, at least 15 minutes after the arrival time.
+- **Complete** a seated reservation; this frees the table.
+- **Cancel** by picking an admin-written message. Agents can cancel only before the slot starts; admins can cancel at any time.
+
+**Covers and capacity**
+
+- Pending requests **hold covers**. The dashboard shows pending, confirmed and seated covers separately.
+- Guests with a high-caliber category (e.g. VIP) are **confirmed automatically** on the smallest free table that fits, when there is room.
+
+**Why double-booking is impossible**
+
+- **Capacity (BR-02).** One counter row per venue, slot and date is locked (`SELECT … FOR UPDATE`) for every change in covers.
+- **Same table (BR-03).** A partial unique index allows only one active reservation per table per slot.
+- **Same phone (BR-13).** A partial unique index allows only one active booking per phone per slot.
+- **Proven by test.** Ten agents approving onto the same table at the same moment: exactly one wins. Twenty bookings racing for a 20-cover slot: never more than capacity.
+
+**Guests**
+
+- A guest looks up or cancels a booking with its **8-character code plus the phone** it was made with. Codes come from a secure random generator (about 10¹² possibilities), so they can't be guessed.
+- Notifications go out **after commit**, so a guest is never told about a booking that rolled back: request received, confirmed, declined, cancelled, and a reminder 3 hours before the slot.
+- Messages go through a `NotificationPort` with logging and email adapters. WhatsApp and SMS adapters plug into the same interface.
+- Public booking requests are rate-limited **per IP and per phone**: 5 quickly, then 1 per minute.
+
+**Smoke test**
+
+With the stack running, `./scripts/smoke-test.sh` runs 31 end-to-end checks through the gateway, including a deliberate guest-service outage. Set `SKIP_OUTAGE=1` to skip the outage check.
+
 ### Service-to-service calls
 
 - Calls between services use OpenFeign, addressed by Eureka name, with a Resilience4j circuit breaker. Each call forwards the caller's token, organization and correlation ID.
+- When no staff member is involved, as with a guest's public booking, reservation-service uses a 5-minute **service token** from identity-service. That token is scoped to one organization and only accepted on `/internal/**`.
 - A downstream 4xx keeps its code; for example, a BR-12 from guest-service reaches the client as BR-12.
 - If a dependency is down or slow, the caller answers **503 SERVICE_UNAVAILABLE** and writes nothing: remote calls always happen before local writes.
 
@@ -158,6 +223,6 @@ docker-compose.yml    whole system
 1. **Skeleton** ✅: modules, `common`, Eureka, gateway, Postgres + Redis, health per service.
 2. **identity-service** ✅: organizations, invite codes, sign-up → PENDING → approval, login, RS256 JWT, refresh rotation, SUPER_ADMIN seed.
 3. **venue-service + guest-service** ✅: venue setup, slots across midnight, blackout dates, policies, public venue page, E.164 find-or-create, labels, notes, blacklist, BR-09, per-account login lockout.
-4. reservation-service: availability, requests, bookings, walk-ins, state machine, all BRs, concurrency, Feign + Resilience4j, audit, dashboard, cancellation templates + email.
+4. **reservation-service** ✅: availability, requests, direct bookings, walk-ins, state machine, every business rule, concurrency guarantees, service tokens, audit, dashboard, cancellation templates, email via Mailpit, per-phone rate limit, smoke test.
 5. Frontend: public booking flow, staff dashboard, admin pages.
 6. event-service, Swagger polish, Postman collection, CI.

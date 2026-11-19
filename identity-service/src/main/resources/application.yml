@@ -36,6 +36,7 @@ velvet:
       - /api/auth/signup
       - /api/auth/refresh
       - /api/auth/logout
+      - /internal/service-tokens
   identity:
     jwt:
       key-dir: ${VELVET_JWT_KEY_DIR:/keys}
@@ -47,6 +48,10 @@ velvet:
       name: velvet_refresh
       secure: ${VELVET_COOKIE_SECURE:true}
       same-site: Lax
+    # Velvet services allowed to request service tokens (client id -> secret)
+    service-clients:
+      reservation-service: ${VELVET_SERVICE_SECRET_RESERVATION:}
+      event-service: ${VELVET_SERVICE_SECRET_EVENT:}
     lockout:
       max-attempts: ${VELVET_LOGIN_MAX_ATTEMPTS:10}
       duration: ${VELVET_LOGIN_LOCK_DURATION:15m}

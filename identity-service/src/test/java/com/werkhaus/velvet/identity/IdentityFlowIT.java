@@ -48,12 +48,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "velvet.identity.seed.demo=true",
         "velvet.identity.seed.super-admin-email=" + IdentityFlowIT.SUPER_EMAIL,
         "velvet.identity.seed.super-admin-password=" + IdentityFlowIT.PASSWORD,
-        "velvet.identity.seed.demo-password=" + IdentityFlowIT.PASSWORD
+        "velvet.identity.seed.demo-password=" + IdentityFlowIT.PASSWORD,
+        "velvet.identity.service-clients.reservation-service=" + IdentityFlowIT.SERVICE_SECRET
 })
 class IdentityFlowIT {
 
     static final String SUPER_EMAIL = "ops@werkhaus.test";
     static final String PASSWORD = "Correct-Horse-42";
+    static final String SERVICE_SECRET = "service-secret-for-tests";
 
     @Container
     @ServiceConnection
@@ -396,6 +398,30 @@ class IdentityFlowIT {
         assertThat(tenth.status()).isEqualTo(429);
         assertThat(tenth.code()).isEqualTo("ACCOUNT_LOCKED");
         assertThat(login(email, PASSWORD).code()).as("locked even with the right password").isEqualTo("ACCOUNT_LOCKED");
+    }
+
+    @Test
+    void servicesGetShortLivedTokensThatOnlyOpenInternalEndpoints() {
+        String org = DemoIds.ORGANIZATION.toString();
+        Res wrong = call(HttpMethod.POST, "/internal/service-tokens", null,
+                Map.of("clientId", "reservation-service", "clientSecret", "guess", "organizationId", org));
+        assertThat(wrong.status()).isEqualTo(401);
+        Res unknown = call(HttpMethod.POST, "/internal/service-tokens", null,
+                Map.of("clientId", "event-service", "clientSecret", "", "organizationId", org));
+        assertThat(unknown.status()).as("clients without a configured secret are refused").isIn(400, 401);
+
+        Res ok = call(HttpMethod.POST, "/internal/service-tokens", null,
+                Map.of("clientId", "reservation-service", "clientSecret", SERVICE_SECRET, "organizationId", org));
+        assertThat(ok.status()).isEqualTo(200);
+        String token = ok.body().path("accessToken").asText();
+        Jwt jwt = decodeWithJwks(token);
+        assertThat(jwt.getClaimAsString("role")).isEqualTo("SERVICE");
+        assertThat(jwt.getClaimAsString("org")).isEqualTo(org);
+        assertThat(jwt.getExpiresAt()).isBefore(java.time.Instant.now().plusSeconds(301));
+
+        assertThat(call(HttpMethod.GET, "/internal/organizations/" + org, token, null).status()).isEqualTo(200);
+        assertThat(call(HttpMethod.GET, "/api/staff", token, null, Map.of("X-Organization-Id", org)).status()).isEqualTo(403);
+        assertThat(call(HttpMethod.GET, "/api/auth/me", token, null).status()).isEqualTo(403);
     }
 
     @Test

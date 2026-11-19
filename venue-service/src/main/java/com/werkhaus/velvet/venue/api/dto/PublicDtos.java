@@ -15,13 +15,13 @@ public final class PublicDtos {
     private PublicDtos() {
     }
 
-    public record PublicVenueResponse(UUID id, String organizationName, String name, String slug, String description,
+    public record PublicVenueResponse(UUID id, UUID organizationId, String organizationName, String name, String slug, String description,
                                       String address, String phone, String timezone, LocalDate today,
                                       LocalDate lastBookableDate) {
 
         public static PublicVenueResponse of(PublicVenueService.Resolved r, LocalDate today) {
             var v = r.venue();
-            return new PublicVenueResponse(v.getId(), r.organization().name(), v.getName(), v.getSlug(),
+            return new PublicVenueResponse(v.getId(), r.organization().id(), r.organization().name(), v.getName(), v.getSlug(),
                     v.getDescription(), v.getAddress(), v.getPhone(), v.getTimezone(), today,
                     today.plusDays(v.getBookingWindowDays()));
         }

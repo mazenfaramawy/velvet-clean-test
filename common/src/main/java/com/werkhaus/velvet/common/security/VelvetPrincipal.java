@@ -41,6 +41,10 @@ public record VelvetPrincipal(
         return role == Role.AGENT;
     }
 
+    public boolean isService() {
+        return role == Role.SERVICE;
+    }
+
     /**
      * Venue-level check only. Organization ownership of the venue is enforced separately by the
      * org-scoped queries in each service.
