@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /** Boots event-service against a real Postgres: migrations run, health is UP, the API is locked. */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "eureka.client.enabled=false")
+        properties = {"eureka.client.enabled=false", "velvet.seed.demo=true"})
 class EventServiceApplicationIT {
 
     @Container

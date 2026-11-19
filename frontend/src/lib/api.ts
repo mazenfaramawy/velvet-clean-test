@@ -120,6 +120,16 @@ export const api = {
   delete: <T>(path: string, body?: unknown) => send<T>("DELETE", path, body, true),
 };
 
+/** Authenticated download (e.g. a pass's QR code) as an object URL for <img src>. Caller revokes it. */
+export async function fetchObjectUrl(path: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (organizationOverride) headers["X-Organization-Id"] = organizationOverride;
+  const res = await fetch(`${API_URL}${path}`, { headers, credentials: "include" });
+  if (!res.ok) throw ApiError.network();
+  return URL.createObjectURL(await res.blob());
+}
+
 /** Builds a query string, dropping empty values. */
 export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const search = new URLSearchParams();

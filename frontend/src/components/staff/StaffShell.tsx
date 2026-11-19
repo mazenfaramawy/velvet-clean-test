@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarRange, LayoutGrid, LogOut, Mail, Settings2, Ticket, Users, UserRoundCheck } from "lucide-react";
+import { CalendarRange, LayoutGrid, LogOut, Mail, PartyPopper, ScanLine, Settings2, Ticket, Users, UserRoundCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,6 +15,8 @@ const nav = [
   { href: "/app", key: "tonight", icon: CalendarRange },
   { href: "/app/tables", key: "tables", icon: LayoutGrid },
   { href: "/app/guests", key: "guests", icon: Users },
+  { href: "/app/events", key: "events", icon: PartyPopper },
+  { href: "/app/door", key: "door", icon: ScanLine },
 ] as const;
 
 const adminNav = [

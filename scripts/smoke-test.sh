@@ -137,6 +137,24 @@ for i in 1 2 3 4 5 6; do
 done
 check "6th request from one phone in a row is rate-limited (429)" "429" "${codes##* }"
 
+echo "Events and passes"
+TODAY=$(TZ=Africa/Cairo date +%F)
+st=$(req POST "/api/venues/$LUNE/events" "$ADMIN" "{\"name\":\"Smoke Night $RUN\",\"date\":\"$TODAY\",\"startTime\":\"23:00\",\"endTime\":\"02:00\",\"capacity\":10}")
+EV=$(body | j 'd["id"]')
+check "admin creates an event tonight" "201" "$st"
+st=$(req POST "/api/events/$EV/passes" "$NOUR" "{\"fullName\":\"Smoke Pass\",\"phone\":\"$(phone 7)\",\"admits\":2}")
+QR=$(body | j 'd["qrPayload"]')
+check "agent issues a pass" "201" "$st"
+st=$(req POST "/api/passes/check-in" "$NOUR" "{\"scanned\":\"$QR\"}")
+check "first scan admits 2" "200 2" "$st $(body | j 'd["admits"]')"
+st=$(req POST "/api/passes/check-in" "$NOUR" "{\"scanned\":\"$QR\"}")
+check "second scan is refused (BR-11)" "409 BR-11" "$st $(body | j 'd["code"]')"
+req POST "/api/venues/$LUNE/events" "$ADMIN" "{\"name\":\"Tomorrow $RUN\",\"date\":\"$D\",\"startTime\":\"21:00\",\"endTime\":\"23:00\",\"capacity\":10}" >/dev/null
+EV2=$(body | j 'd["id"]')
+req POST "/api/events/$EV2/passes" "$NOUR" "{\"fullName\":\"Early Bird\",\"phone\":\"$(phone 8)\"}" >/dev/null
+st=$(req POST "/api/passes/check-in" "$NOUR" "{\"scanned\":\"$(body | j 'd["code"]')\"}")
+check "tomorrow's pass is refused today (BR-11)" "409 BR-11" "$st $(body | j 'd["code"]')"
+
 if [[ "${SKIP_OUTAGE:-}" != "1" ]]; then
   echo "Outage: guest-service stopped"
   docker compose stop guest-service >/dev/null 2>&1

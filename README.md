@@ -3,8 +3,13 @@
 Reservations and guest management for restaurant and nightlife groups in Egypt and MENA, by **Werkhaus**.
 A venue's reservations team runs service from Velvet: time slots, tables, guest requests, walk-ins, check-in, no-shows and guest profiles.
 
-> **Status: Phase 5 (frontend).** The full product runs with `docker compose up`: the public booking page, the staff app (service view, tables, guests) and the admin pages, all on top of the backend.
-> Phase 6 adds event passes, the Postman collection and CI (see [Roadmap](#roadmap)).
+> **Status: v1 complete (phase 6).** `docker compose up` runs the whole product:
+> - the public booking page
+> - the staff app (service view, tables, guests, events, door scanner)
+> - the admin pages
+> - six Spring Boot services behind one gateway
+>
+> Every business rule BR-01 to BR-14 is enforced and tested.
 
 ---
 
@@ -71,9 +76,10 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 | **Staff app** (sign in with a seed login below) | http://localhost:3000/app |
 | **Guest booking page** (Lune Rooftop) | http://localhost:3000/book/demo-hospitality/lune-rooftop |
 | Guest: view or cancel a booking | http://localhost:3000/book/cancel |
+| Door scanner (event passes) | http://localhost:3000/app/door |
 | API (gateway) | http://localhost:8080 |
 | Eureka dashboard | http://localhost:8761 |
-| Swagger UI (all services, via gateway) | http://localhost:8080/swagger-ui.html |
+| Swagger UI (all services, via gateway) | http://localhost:8080/swagger-ui.html: sign in, click **Authorize**, paste the token. SUPER_ADMIN sets the `X-Organization-Id` field on each call. |
 | Health of a service, via gateway | `http://localhost:8080/health/<service-name>` |
 | Emails sent to guests (Mailpit) | http://localhost:8025 |
 
@@ -183,6 +189,16 @@ REQUESTED ──▶ DECLINED | CANCELLED          CONFIRMED ──▶ CANCELLED
 
 With the stack running, `./scripts/smoke-test.sh` runs 31 end-to-end checks through the gateway, including a deliberate guest-service outage. Set `SKIP_OUTAGE=1` to skip the outage check.
 
+### Events and passes
+
+- Admins create **events** at a venue, in the venue's time zone; an event may run past midnight.
+- Admins and agents issue **passes**. Each pass admits one or more people, and a guest holds at most one live pass per event. Issuing locks the event row, so capacity is never oversold.
+- **What a pass carries.** The QR holds a 256-bit random token; the 8-character code is the fallback for typing.
+- **BR-11: a pass admits once, and only on its event's date.** Late events keep admitting past midnight until they end.
+  - Check-in is a single conditional `UPDATE … WHERE status = 'ISSUED'`, so ten simultaneous scans of one pass admit exactly once (proven by test).
+  - A refused scan says why: already used (with the time), revoked, cancelled, or for another date.
+- **The Door screen** works with a handheld scanner, a typed code, or the device camera (browsers with QR detection, e.g. Chrome on Android).
+
 ### Service-to-service calls
 
 - Calls between services use OpenFeign, addressed by Eureka name, with a Resilience4j circuit breaker. Each call forwards the caller's token, organization and correlation ID.
@@ -227,6 +243,30 @@ npm run dev                  # http://localhost:3000, against the running gatewa
 npm run typecheck && npm run check:i18n && npm run build
 ```
 
+## Postman
+
+`docs/velvet.postman_collection.json` holds 74 requests through the gateway, with the environment in `docs/velvet.postman_environment.json`.
+
+- **Variables.** Everything goes through `{{baseUrl}}` and authenticates with `{{token}}`. The sign-in requests set `{{token}}` (the admin) plus `{{agentToken}}` and `{{superToken}}`.
+- **Organization.** It's grouped by service. Each group has working calls (✓) and deliberate failures (✗) whose tests assert the documented status and error code (BR-xx).
+- **Order matters.** Requests pass IDs to each other (booking code, reservation, table, event, pass), so run the collection in order against the demo stack:
+
+```bash
+npx newman run docs/velvet.postman_collection.json -e docs/velvet.postman_environment.json
+```
+
+Sign-in is rate-limited per IP: a burst of 10, then 1 per second. Straight after another login-heavy run, such as the smoke test, give it about 15 seconds first, or a few requests will get `429 RATE_LIMITED` as designed.
+
+**The collection is generated.** To change it, edit `scripts/generate-postman.py`, not the JSON; CI fails if the two disagree.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+- **backend:** `./mvnw verify` runs every unit and Testcontainers integration test, including the concurrency and tenant-isolation tests.
+- **frontend:** type check, translation-key check, production build.
+- **consistency:** `docker-compose.yml` is valid, and the Postman collection matches its generator.
+
 ## Build & test
 
 ```bash
@@ -265,4 +305,8 @@ docker-compose.yml    whole system
 3. **venue-service + guest-service** ✅: venue setup, slots across midnight, blackout dates, policies, public venue page, E.164 find-or-create, labels, notes, blacklist, BR-09, per-account login lockout.
 4. **reservation-service** ✅: availability, requests, direct bookings, walk-ins, state machine, every business rule, concurrency guarantees, service tokens, audit, dashboard, cancellation templates, email via Mailpit, per-phone rate limit, smoke test.
 5. **Frontend** ✅: public booking flow, staff app (service bar, requests, reservations, tables, walk-ins, guests), admin pages.
-6. event-service, Swagger polish, Postman collection, CI.
+6. **event-service, Swagger polish, Postman, CI** ✅:
+   - events, passes, one-time QR check-in (BR-11), door scanner
+   - organization header and hidden internal endpoints in Swagger
+   - 74-request Postman collection
+   - GitHub Actions workflow

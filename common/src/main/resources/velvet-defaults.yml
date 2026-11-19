@@ -51,6 +51,8 @@ management:
       enabled: true
 
 springdoc:
+  # service-to-service endpoints are never routed by the gateway: keep them out of the public docs
+  paths-to-exclude: /internal/**
   swagger-ui:
     path: /swagger-ui.html
   api-docs:

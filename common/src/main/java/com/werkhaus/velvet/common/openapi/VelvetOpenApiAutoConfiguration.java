@@ -5,7 +5,10 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.servers.Server;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -38,5 +41,32 @@ public class VelvetOpenApiAutoConfiguration {
                 .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER));
+    }
+
+    /**
+     * Staff endpoints get an optional X-Organization-Id field (used only by SUPER_ADMIN to choose
+     * the organization); public endpoints are marked as needing no token.
+     */
+    @Bean
+    OpenApiCustomizer velvetOperations() {
+        return api -> {
+            if (api.getPaths() == null) {
+                return;
+            }
+            api.getPaths().forEach((path, item) -> item.readOperations().forEach(op -> {
+                boolean open = path.startsWith("/api/public/") || path.startsWith("/.well-known/")
+                        || path.equals("/api/auth/login") || path.equals("/api/auth/signup")
+                        || path.equals("/api/auth/refresh") || path.equals("/api/auth/logout");
+                if (open) {
+                    op.setSecurity(java.util.List.of());
+                } else if (path.startsWith("/api/")) {
+                    op.addParametersItem(new HeaderParameter()
+                            .name("X-Organization-Id")
+                            .required(false)
+                            .description("SUPER_ADMIN only: the organization to act in. Ignored for other roles.")
+                            .schema(new StringSchema().format("uuid")));
+                }
+            }));
+        };
     }
 }

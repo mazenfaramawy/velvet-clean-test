@@ -29,3 +29,5 @@ spring:
 velvet:
   security:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
+  seed:
+    demo: ${VELVET_SEED_DEMO:false}

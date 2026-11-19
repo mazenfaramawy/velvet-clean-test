@@ -79,7 +79,9 @@
       "SUPER_ADMIN": "Werkhaus operator",
       "ADMIN": "Admin",
       "AGENT": "Agent"
-    }
+    },
+    "events": "Events",
+    "door": "Door"
   },
   "superAdmin": {
     "title": "Choose an organization",
@@ -510,5 +512,67 @@
     "reactivate": "Reactivate",
     "cancel": "Cancel",
     "save": "Save message"
+  },
+  "events": {
+    "title": "Events",
+    "intro": "Ticketed nights at your venues. Each pass has a QR code that admits once, on the event's date.",
+    "door": "Open the door scanner",
+    "new": "New event",
+    "venue": "Venue",
+    "loading": "Loading",
+    "none": "No upcoming events",
+    "noneAdmin": "Create one with New event.",
+    "noneAgent": "Admins create events; they appear here.",
+    "tonight": "Tonight",
+    "cancelled": "Cancelled",
+    "issued": "{issued} of {capacity} places given out",
+    "cancel": "Cancel",
+    "create": "Create event",
+    "name": "Name",
+    "date": "Date",
+    "capacity": "Places",
+    "start": "Starts",
+    "end": "Ends",
+    "nextDay": "Ends the next day",
+    "description": "Description (optional)",
+    "all": "All events",
+    "passesOut": "Places given out",
+    "inside": "Inside now",
+    "issue": "Issue a pass",
+    "cancelEvent": "Cancel event",
+    "noPasses": "No passes yet.",
+    "admits": "{count, plural, one {admits # person} other {admits # people}}",
+    "inAt": "In at {time}",
+    "passStatus": {
+      "ISSUED": "Not used yet",
+      "CHECKED_IN": "Inside",
+      "REVOKED": "Revoked"
+    },
+    "showQr": "Show QR",
+    "revoke": "Revoke",
+    "revoked": "Pass revoked",
+    "eventCancelled": "Event cancelled. Its passes no longer admit.",
+    "guestName": "Guest name",
+    "guestPhone": "Mobile number",
+    "guestEmail": "Email (optional)",
+    "admitsLabel": "Admits",
+    "issueButton": "Issue pass",
+    "qrHint": "Show this at the door for {event}. It works once.",
+    "qrAlt": "QR code for {name}'s pass"
+  },
+  "door": {
+    "title": "Door",
+    "intro": "Scan a pass, or type its 8-character code. Each pass admits once, on its event's date.",
+    "code": "Pass code",
+    "placeholder": "Scan or type the code",
+    "check": "Check",
+    "useCamera": "Use the camera",
+    "stopCamera": "Stop the camera",
+    "noCamera": "This browser can't read QR codes with the camera. Use a handheld scanner or type the code.",
+    "welcome": "Welcome",
+    "admits": "{count, plural, one {Admit # person} other {Admit # people}}",
+    "stop": "Don't admit",
+    "failed": "Couldn't check this pass. Try again.",
+    "waiting": "Waiting for a pass."
   }
 }

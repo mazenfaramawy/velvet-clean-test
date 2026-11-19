@@ -317,3 +317,42 @@ export interface Organization {
   status: "ACTIVE" | "SUSPENDED";
   noShowBlacklistThreshold: number;
 }
+
+// --- events ---------------------------------------------------------------------------------
+
+export interface VelvetEvent {
+  id: string;
+  venueId: string;
+  venueName: string;
+  name: string;
+  description: string | null;
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  capacity: number;
+  admitsIssued: number;
+  status: "ACTIVE" | "CANCELLED";
+}
+
+export interface Pass {
+  id: string;
+  eventId: string;
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string | null;
+  admits: number;
+  code: string;
+  qrPayload: string;
+  status: "ISSUED" | "CHECKED_IN" | "REVOKED";
+  checkedInAt: string | null;
+  createdAt: string;
+}
+
+export interface CheckInResult {
+  guestName: string;
+  admits: number;
+  eventName: string;
+  code: string;
+  checkedInAt: string;
+}
