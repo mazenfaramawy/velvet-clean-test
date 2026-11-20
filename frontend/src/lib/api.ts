@@ -102,15 +102,27 @@ async function send<T>(method: Method, path: string, body: unknown, retry: boole
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  const data = text ? JSON.parse(text) : undefined;
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined; // not JSON, e.g. a proxy's error page
+  }
   if (!res.ok) {
     throw new ApiError(
       data && typeof data === "object" && "code" in data
         ? (data as ApiErrorBody)
-        : { status: res.status, code: "HTTP_" + res.status, message: res.statusText, errors: {}, timestamp: "" },
+        // HTTP/2 has no status text, so never show an empty message
+        : { status: res.status, code: "HTTP_" + res.status, message: res.statusText || fallbackMessage(res.status), errors: {}, timestamp: "" },
     );
   }
   return data as T;
+}
+
+function fallbackMessage(status: number): string {
+  if (status === 403) return "Velvet refused the request (403). If this is a new address for the app, it isn't allowed yet.";
+  if (status >= 500) return `Velvet had a problem (${status}). Try again in a moment.`;
+  return `The request failed (${status}).`;
 }
 
 export const api = {
