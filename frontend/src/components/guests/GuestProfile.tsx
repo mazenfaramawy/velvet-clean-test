@@ -126,7 +126,7 @@ export function GuestProfile({ id }: { id: string }) {
           <section aria-labelledby="notes-title">
             <h2 id="notes-title" className="mb-3 text-[17px] font-semibold">{t("notes")}</h2>
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (noteText.trim()) addNote.mutate(); }}>
-              <Textarea aria-label={t("newNote")} placeholder={t("notePlaceholder")} value={noteText} onChange={(e) => setNoteText(e.target.value)} maxLength={1000} rows={2} />
+              <Textarea aria-label={t("newNote")} value={noteText} onChange={(e) => setNoteText(e.target.value)} maxLength={1000} rows={2} />
               <Button type="submit" variant="secondary" className="self-start" disabled={!noteText.trim()} busy={addNote.isPending}>{t("addNote")}</Button>
             </form>
             <ul className="mt-4 space-y-3">

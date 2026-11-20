@@ -222,7 +222,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
               {(p) => <Input {...p} value={form.fullName} onChange={set("fullName")} autoComplete="name" required />}
             </Field>
             <Field label={t("phone")} hint={t("phoneHint")} error={fieldErrors.phone}>
-              {(p) => <Input {...p} value={form.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="0100 123 4567" required />}
+              {(p) => <Input {...p} value={form.phone} onChange={set("phone")} type="tel" inputMode="tel" autoComplete="tel" required />}
             </Field>
             <Field label={t("email")} hint={t("emailHint")} error={fieldErrors.email}>
               {(p) => <Input {...p} value={form.email} onChange={set("email")} type="email" inputMode="email" autoComplete="email" />}

@@ -225,7 +225,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                   {t("you")}{ticketed && slots[0] ? <span className="text-sm font-medium text-muted">{slots[0].name}</span> : null}
                 </h2>
                 <Field label={t("name")} error={errors.fullName}>{(p) => <Input {...p} value={host.fullName} onChange={(x) => setHost({ ...host, fullName: x.target.value })} autoComplete="name" />}</Field>
-                <Field label={t("phone")} error={errors.phone}>{(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" placeholder="0100 123 4567" value={host.phone} onChange={(x) => setHost({ ...host, phone: x.target.value })} />}</Field>
+                <Field label={t("phone")} error={errors.phone}>{(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" value={host.phone} onChange={(x) => setHost({ ...host, phone: x.target.value })} />}</Field>
                 <Field label={t("email")} hint={t("emailHint")} error={errors.email}>{(p) => <Input {...p} type="email" inputMode="email" autoComplete="email" value={host.email} onChange={(x) => setHost({ ...host, email: x.target.value })} />}</Field>
                 <GenderPicker label={t("gender.label")} value={host.gender} onChange={(g) => setHost({ ...host, gender: g })} error={errors.gender} />
               </section>
@@ -244,7 +244,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                     </p>
                     <Field label={t("name")} error={errors[`guests[${i}].fullName`]}>{(p) => <Input {...p} value={f.fullName} onChange={(x) => setFriend(i, { fullName: x.target.value })} />}</Field>
                     <GenderPicker label={t("gender.label")} value={f.gender} onChange={(g) => setFriend(i, { gender: g })} error={errors[`guests[${i}].gender`]} />
-                    <Field label={t("friendPhone")} hint={t("friendPhoneHint")} error={errors[`guests[${i}].phone`]}>{(p) => <Input {...p} type="tel" inputMode="tel" placeholder="0100 123 4567" value={f.phone} onChange={(x) => setFriend(i, { phone: x.target.value })} />}</Field>
+                    <Field label={t("friendPhone")} hint={t("friendPhoneHint")} error={errors[`guests[${i}].phone`]}>{(p) => <Input {...p} type="tel" inputMode="tel" value={f.phone} onChange={(x) => setFriend(i, { phone: x.target.value })} />}</Field>
                   </div>
                 ))}
                 {ruleProblem ? <p className="rounded-[var(--radius-control)] bg-st-requested-bg px-4 py-3 text-[15px] font-medium text-st-requested">{ruleProblem}</p> : null}

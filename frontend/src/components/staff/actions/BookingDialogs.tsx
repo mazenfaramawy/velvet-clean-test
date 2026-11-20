@@ -27,7 +27,7 @@ function GuestFields({ value, onChange, errors }: {
         {(p) => <Input {...p} value={value.fullName} onChange={(e) => onChange({ ...value, fullName: e.target.value })} autoComplete="off" />}
       </Field>
       <Field label={t("guestPhone")} error={errors.phone}>
-        {(p) => <Input {...p} value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} type="tel" inputMode="tel" placeholder="0100 123 4567" />}
+        {(p) => <Input {...p} value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} type="tel" inputMode="tel" />}
       </Field>
       <div className="sm:col-span-2">
         <Field label={t("guestEmail")} hint={t("guestEmailHint")} error={errors.email}>

@@ -373,7 +373,7 @@ function IssuePass({ eventId, types, currency, onClose, onIssued }: { eventId: s
     <Dialog open onClose={onClose} title={t("issue")} footer={<><Button variant="quiet" onClick={onClose}>{t("cancel")}</Button><Button busy={issue.isPending} disabled={f.fullName.trim().length < 2 || f.phone.trim().length < 6} onClick={() => issue.mutate()}>{t("issueButton")}</Button></>}>
       <div className="grid gap-4">
         <Field label={t("guestName")} error={errors.fullName}>{(p) => <Input {...p} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} />}</Field>
-        <Field label={t("guestPhone")} error={errors.phone}>{(p) => <Input {...p} type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="0100 123 4567" />}</Field>
+        <Field label={t("guestPhone")} error={errors.phone}>{(p) => <Input {...p} type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />}</Field>
         <Field label={t("guestEmail")} error={errors.email}>{(p) => <Input {...p} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
         {usable.length ? (
           <Field label={t("ticketLabel")} hint={t("ticketLabelHint")} error={errors.ticketTypeId}>

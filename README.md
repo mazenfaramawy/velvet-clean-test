@@ -103,6 +103,8 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 
 These accounts come from `VELVET_SEED_DEMO=true` and the passwords in `docker-compose.yml`. Production sets only `VELVET_SUPERADMIN_EMAIL` and `VELVET_SUPERADMIN_PASSWORD`, with real values.
 
+**Start empty instead:** set `VELVET_SEED_DEMO=false` in `.env`, then `docker compose down -v && docker compose up -d` (this deletes all local data). Only the super admin exists; sign in as them and create the first hospitality group with its admin from the start screen.
+
 ### How sign-in works
 
 - `POST /api/auth/login` returns a 15-minute **access token** (RS256 JWT) in the response body. A 14-day **refresh token** is set as an httpOnly cookie, scoped to `/api/auth`.

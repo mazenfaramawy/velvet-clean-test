@@ -136,7 +136,7 @@ function Slots({ venueId }: { venueId: string }) {
       </ul>
       <form className="mt-4 grid gap-4 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_1fr]">
-          <Field label={t("slotName")}>{(f) => <Input {...f} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Slot 3" />}</Field>
+          <Field label={t("slotName")}>{(f) => <Input {...f} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field>
           <Field label={t("start")}>{(f) => <Input {...f} type="time" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />}</Field>
           <Field label={t("end")} hint={crosses ? t("endsNextDay") : undefined}>{(f) => <Input {...f} type="time" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />}</Field>
           <Field label={t("coversOptional")}>{(f) => <Input {...f} type="number" min={1} value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} />}</Field>
@@ -199,7 +199,7 @@ function Floor({ venueId }: { venueId: string }) {
                 ))}
               </ul>
               <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); addTable.mutate(a.id); }}>
-                <label className="w-24"><span className="text-xs text-muted">{t("label")}</span><Input value={d.label} onChange={(e) => setDraft({ ...draft, [a.id]: { ...d, label: e.target.value } })} placeholder="T11" /></label>
+                <label className="w-24"><span className="text-xs text-muted">{t("label")}</span><Input value={d.label} onChange={(e) => setDraft({ ...draft, [a.id]: { ...d, label: e.target.value } })} /></label>
                 <label className="w-20"><span className="text-xs text-muted">{t("minSeats")}</span><Input type="number" min={1} value={d.min} onChange={(e) => setDraft({ ...draft, [a.id]: { ...d, min: e.target.value } })} /></label>
                 <label className="w-20"><span className="text-xs text-muted">{t("maxSeats")}</span><Input type="number" min={1} value={d.max} onChange={(e) => setDraft({ ...draft, [a.id]: { ...d, max: e.target.value } })} /></label>
                 <Button type="submit" variant="secondary" disabled={!d.label.trim()}>{t("addTable")}</Button>
@@ -211,7 +211,7 @@ function Floor({ venueId }: { venueId: string }) {
       {addTable.isError ? <div className="mt-4"><ErrorNote error={addTable.error} /></div> : null}
       {archiveArea.isError ? <div className="mt-4"><ErrorNote error={archiveArea.error} /></div> : null}
       <form className="mt-6 flex flex-wrap items-end gap-3 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); addArea.mutate(); }}>
-        <div className="w-56"><Field label={t("areaName")}>{(f) => <Input {...f} value={area.name} onChange={(e) => setArea({ ...area, name: e.target.value })} placeholder="Bar" />}</Field></div>
+        <div className="w-56"><Field label={t("areaName")}>{(f) => <Input {...f} value={area.name} onChange={(e) => setArea({ ...area, name: e.target.value })} />}</Field></div>
         <div className="w-44"><Field label={t("areaType")}>{(f) => <Select {...f} value={area.type} onChange={(e) => setArea({ ...area, type: e.target.value as AreaType })}>{AREA_TYPES.map((x) => <option key={x} value={x}>{ta(x)}</option>)}</Select>}</Field></div>
         <Button type="submit" variant="secondary" disabled={!area.name.trim()} busy={addArea.isPending}>{t("addArea")}</Button>
       </form>
@@ -252,7 +252,7 @@ function Blackouts({ venueId }: { venueId: string }) {
       </ul>
       <form className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <div className="w-44"><Field label={t("date")}>{(f) => <Input {...f} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field></div>
-        <div className="min-w-48 flex-1"><Field label={t("reason")}>{(f) => <Input {...f} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("reasonPlaceholder")} />}</Field></div>
+        <div className="min-w-48 flex-1"><Field label={t("reason")}>{(f) => <Input {...f} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field></div>
         <Button type="submit" variant="secondary" disabled={!date} busy={add.isPending}>{t("closeDate")}</Button>
       </form>
       {add.isError ? <div className="mt-3"><ErrorNote error={add.error} /></div> : null}
@@ -285,7 +285,7 @@ function OrganizationRules() {
 function NewVenueDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (v: Venue) => void }) {
   const t = useTranslations("setup");
   const client = useQueryClient();
-  const [f, setF] = useState({ name: "", slug: "", capacity: "60" });
+  const [f, setF] = useState({ name: "", slug: "", slugTouched: false, capacity: "" });
   const create = useMutation({
     mutationFn: () => api.post<Venue>("/api/venues", { name: f.name.trim(), slug: f.slug.trim(), capacity: Number(f.capacity) }),
     onSuccess: (v) => { client.invalidateQueries({ queryKey: ["venues"] }); onCreated(v); },
@@ -294,10 +294,10 @@ function NewVenueDialog({ onClose, onCreated }: { onClose: () => void; onCreated
   const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return (
     <Dialog open onClose={onClose} title={t("newVenue")} description={t("newVenueHint")}
-      footer={<><Button variant="quiet" onClick={onClose}>{t("cancel")}</Button><Button busy={create.isPending} disabled={!f.name.trim() || !f.slug.trim()} onClick={() => create.mutate()}>{t("createVenue")}</Button></>}>
+      footer={<><Button variant="quiet" onClick={onClose}>{t("cancel")}</Button><Button busy={create.isPending} disabled={!f.name.trim() || !f.slug.trim() || !(Number(f.capacity) > 0)} onClick={() => create.mutate()}>{t("createVenue")}</Button></>}>
       <div className="grid gap-4">
-        <Field label={t("name")} error={errors.name}>{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug || slugify(e.target.value) })} />}</Field>
-        <Field label={t("slug")} hint={t("slugHint", { slug: f.slug || "venue-name" })} error={errors.slug}>{(p) => <Input {...p} value={f.slug} onChange={(e) => setF({ ...f, slug: slugify(e.target.value) })} />}</Field>
+        <Field label={t("name")} error={errors.name}>{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slugTouched ? f.slug : slugify(e.target.value) })} />}</Field>
+        <Field label={t("slug")} hint={t("slugHint", { slug: f.slug || "venue-name" })} error={errors.slug}>{(p) => <Input {...p} value={f.slug} onChange={(e) => setF({ ...f, slug: slugify(e.target.value), slugTouched: true })} />}</Field>
         <Field label={t("capacity")} error={errors.capacity}>{(p) => <Input {...p} type="number" min={1} value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} />}</Field>
         {create.isError && !Object.keys(errors).length ? <ErrorNote error={create.error} /> : null}
       </div>
