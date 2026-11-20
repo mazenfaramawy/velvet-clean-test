@@ -59,4 +59,39 @@ class EventTest {
         assertThat(p.getStatus()).isEqualTo(PassStatus.REVOKED);
         assertThatThrownBy(() -> p.revoke(Instant.now())).isInstanceOf(ApiException.class);
     }
+
+    @Test
+    void publicAddressesAreReadableAndUnique() {
+        assertThat(Event.slugify("Día de Muertos!! 🎉")).isEqualTo("dia-de-muertos");
+        assertThat(Event.slugify("  ")).isEqualTo("event");
+        Event a = event("19:00", "23:00");
+        Event b = event("19:00", "23:00");
+        assertThat(a.getSlug()).matches("^nile-sessions-[a-z0-9]{4}$");
+        assertThat(a.getSlug()).isNotEqualTo(b.getSlug()); // 30^4 suffixes; the service also checks
+    }
+
+    @Test
+    void onlyAPublishedRunningEventTakesRequests() {
+        Event e = event("22:00", "02:00");
+        Instant during = Instant.parse("2026-11-20T21:00:00Z");
+        assertThat(e.takesRequests(during)).as("not published yet").isFalse();
+        e.configurePage(true, null, 4, "21+");
+        assertThat(e.takesRequests(during)).isTrue();
+        assertThat(e.takesRequests(e.getEndsAt())).as("over").isFalse();
+        assertThat(e.getMaxGroupSize()).isEqualTo(4);
+        assertThatThrownBy(() -> e.configurePage(null, null, 21, null)).isInstanceOf(ApiException.class);
+        e.cancel();
+        assertThat(e.isPublished()).as("cancelling takes the page down").isFalse();
+        assertThatThrownBy(() -> e.configurePage(true, null, null, null)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void aPassWithSomeoneInsideCannotBeRevoked() {
+        Pass p = new Pass(event("19:00", "23:00"), UUID.randomUUID(), "Laila", "+201001112233", null, 4, null);
+        assertThat(p.remaining()).isEqualTo(4);
+        p.markCheckedInForSeed(Instant.now());
+        assertThat(p.remaining()).isZero();
+        assertThatThrownBy(() -> p.revoke(Instant.now())).isInstanceOf(ApiException.class)
+                .hasMessageContaining("already inside");
+    }
 }

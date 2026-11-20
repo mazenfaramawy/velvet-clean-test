@@ -21,4 +21,14 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
     Optional<Event> lock(@Param("id") UUID id, @Param("org") UUID organizationId);
 
     List<Event> findByOrganizationIdAndVenueIdAndEventDateGreaterThanEqualOrderByStartsAt(UUID org, UUID venueId, LocalDate from);
+
+    /** The public page. Slugs are unique across organizations. */
+    Optional<Event> findBySlug(String slug);
+
+    boolean existsBySlug(String slug);
+
+    /** Row lock for public requests, which know the event but not yet a user or organization. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Event e where e.id = :id")
+    Optional<Event> lockById(@Param("id") UUID id);
 }

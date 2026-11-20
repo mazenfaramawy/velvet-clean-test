@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -85,6 +87,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException ex) {
         return respond(ErrorCode.VALIDATION_FAILED, null, Map.of(ex.getParameterName(), "is required"));
+    }
+
+    /** An upload over the service's size limit (e.g. a floor plan drawing over 3 MB). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex) {
+        return respond(ErrorCode.VALIDATION_FAILED, "The file is too large", Map.of("file", "is too large"));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ResponseEntity<ApiError> handleMissingPart(MissingServletRequestPartException ex) {
+        return respond(ErrorCode.VALIDATION_FAILED, null, Map.of(ex.getRequestPartName(), "is required"));
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)

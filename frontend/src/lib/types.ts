@@ -72,6 +72,20 @@ export interface Area {
   sortOrder: number;
   active: boolean;
   activeTables: number;
+  /** the area's floor plan drawing, if one was uploaded */
+  plan: { width: number; height: number; version: string } | null;
+}
+
+export type TableShape = "SQUARE" | "ROUND";
+
+/** A table's spot on its area's plan, in % (x, width of the plan's width; y, height of its height). */
+export interface TableSpot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  shape: TableShape;
+  rotation: number;
 }
 
 export interface DiningTable {
@@ -82,6 +96,13 @@ export interface DiningTable {
   maxSeats: number;
   sortOrder: number;
   active: boolean;
+  /** all null when the table isn't on the plan */
+  x: number | null;
+  y: number | null;
+  width: number | null;
+  height: number | null;
+  shape: TableShape;
+  rotation: number;
 }
 
 export interface SlotDefinition {
@@ -320,6 +341,10 @@ export interface Organization {
 
 // --- events ---------------------------------------------------------------------------------
 
+export type Gender = "MALE" | "FEMALE";
+export type GenderRule = "NONE" | "MIXED" | "FEMALE_MAJORITY";
+export type PaymentStatus = "NONE" | "UNPAID" | "PAID";
+
 export interface VelvetEvent {
   id: string;
   venueId: string;
@@ -331,28 +356,236 @@ export interface VelvetEvent {
   endsAt: string;
   timezone: string;
   capacity: number;
+  /** places given out (live passes) */
   admitsIssued: number;
+  /** people inside */
+  admitted: number;
+  pendingRequests: number;
   status: "ACTIVE" | "CANCELLED";
+  slug: string;
+  published: boolean;
+  requiresApproval: boolean;
+  maxGroupSize: number;
+  houseRules: string | null;
+  currency: string;
+  minAge: number;
+  genderRule: GenderRule;
+}
+
+export interface TicketType {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  /** own limit; null = shares the event's places */
+  capacity: number | null;
+  maxPerRequest: number;
+  hidden: boolean;
+  active: boolean;
+  issued: number;
+}
+
+export interface Passcode {
+  id: string;
+  code: string;
+  ticketTypeId: string;
+  note: string | null;
+  maxUses: number | null;
+  uses: number;
+  active: boolean;
+}
+
+export interface EventDashboard {
+  currency: string;
+  capacity: number;
+  confirmed: number;
+  paid: number;
+  foc: number;
+  waitingApproval: number;
+  waitingPayment: number;
+  sales: number;
+  outstanding: number;
+  inside: number;
+  insideMen: number;
+  insideWomen: number;
+  men: number;
+  women: number;
+  genderUnknown: number;
+  byType: { ticketTypeId: string | null; name: string | null; price: number; capacity: number | null; confirmed: number; waiting: number; inside: number; sales: number }[];
+  /** confirmed people whose group has a table, and the rest; the same for people inside; tables given out */
+  seated: number;
+  standing: number;
+  insideSeated: number;
+  insideStanding: number;
+  tables: number;
 }
 
 export interface Pass {
   id: string;
   eventId: string;
+  requestId: string | null;
   guestName: string;
-  guestPhone: string;
+  guestPhone: string | null;
   guestEmail: string | null;
+  gender: Gender | null;
   admits: number;
+  admitted: number;
+  admittedMale: number;
+  admittedFemale: number;
   code: string;
   qrPayload: string;
+  token: string;
   status: "ISSUED" | "CHECKED_IN" | "REVOKED";
   checkedInAt: string | null;
   createdAt: string;
+  ticketTypeId: string | null;
+  price: number;
 }
 
 export interface CheckInResult {
   guestName: string;
   admits: number;
+  admitted: number;
   eventName: string;
   code: string;
   checkedInAt: string;
+}
+
+export interface EventPerson {
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  gender: Gender;
+  ticketTypeId: string | null;
+  ticketName: string | null;
+}
+
+export interface EventRequest {
+  id: string;
+  code: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  host: EventPerson;
+  guests: EventPerson[];
+  partySize: number;
+  men: number;
+  women: number;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decisionReason: string | null;
+  passes: Pass[];
+  emails: { kind: string; recipient: string; status: "SENT" | "FAILED" | "SKIPPED"; detail: string | null; at: string }[];
+  amountDue: number;
+  currency: string | null;
+  paymentStatus: PaymentStatus;
+  paidAt: string | null;
+}
+
+export type DoorState = "OK" | "USED" | "REVOKED" | "CANCELLED" | "NOT_TODAY";
+
+export interface DoorPass {
+  passId: string;
+  guestName: string;
+  gender: Gender | null;
+  code: string;
+  admits: number;
+  admitted: number;
+  remaining: number;
+  admittedMale: number;
+  admittedFemale: number;
+  checkedInAt: string | null;
+  eventId: string;
+  eventName: string;
+  eventDate: string;
+  state: DoorState;
+  message: string | null;
+  ticketName: string | null;
+  price: number;
+  requestId: string | null;
+  hostName: string | null;
+  groupSize: number | null;
+  amountDue: number | null;
+  currency: string;
+  paymentStatus: PaymentStatus | null;
+  /** tables the guest's group has tonight */
+  tables: string[];
+}
+
+export interface PublicEvent {
+  slug: string;
+  name: string;
+  description: string | null;
+  houseRules: string | null;
+  venueName: string;
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  maxGroupSize: number;
+  requiresApproval: boolean;
+  open: boolean;
+  full: boolean;
+  currency: string;
+  minAge: number;
+  genderRule: GenderRule;
+  ticketTypes: PublicTicketType[];
+}
+
+export interface PublicTicketType {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  maxPerRequest: number;
+  soldOut: boolean;
+  /** only when the type has its own limit */
+  left: number | null;
+}
+
+export interface PublicEventRequestResult {
+  code: string;
+  status: EventRequest["status"];
+  eventName: string;
+  partySize: number;
+  amountDue: number;
+  currency: string;
+  paymentStatus: PaymentStatus;
+  passes: { guestName: string; code: string; token: string }[];
+}
+
+export interface PublicPass {
+  guestName: string;
+  code: string;
+  qrPayload: string;
+  status: Pass["status"];
+  admits: number;
+  admitted: number;
+  eventName: string;
+  venueName: string;
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  eventCancelled: boolean;
+  houseRules: string | null;
+}
+
+/** An event group sitting at a table (from event-service), for the Tables screen and the event's floor tab. */
+export interface EventTable {
+  eventId: string;
+  eventName: string;
+  startsAt: string;
+  endsAt: string;
+  tableId: string;
+  tableLabel: string;
+  areaName: string | null;
+  groupKind: "REQUEST" | "PASS";
+  groupId: string;
+  hostName: string;
+  partySize: number;
+  inside: number;
+  requestStatus: EventRequest["status"] | null;
+  paymentStatus: PaymentStatus | null;
+  amountDue: number;
+  currency: string;
 }

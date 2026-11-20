@@ -64,6 +64,12 @@ export function EventsView() {
                 <p className="mt-3 text-[15px] tabular-nums">
                   {e.status === "CANCELLED" ? t("cancelled") : t("issued", { issued: e.admitsIssued, capacity: e.capacity })}
                 </p>
+                {e.status === "ACTIVE" ? (
+                  <p className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                    {e.pendingRequests > 0 ? <span className="inline-flex min-h-6 items-center rounded-full bg-st-requested px-2 text-on-status">{t("waitingCount", { count: e.pendingRequests })}</span> : null}
+                    <span className={`inline-flex min-h-6 items-center rounded-full px-2 ${e.published ? "bg-st-arrived text-on-status" : "bg-st-completed-bg text-st-completed"}`}>{e.published ? t("live") : t("notLive")}</span>
+                  </p>
+                ) : null}
               </Link>
             </li>
           ))}

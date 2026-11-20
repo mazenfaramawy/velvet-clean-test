@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class EventSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(EventSeeder.class);
+    /** Public page: /e/nile-sessions */
+    static final String SLUG = "nile-sessions";
 
     private final boolean enabled;
     private final EventRepository events;
@@ -46,7 +48,9 @@ public class EventSeeder implements ApplicationRunner {
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Africa/Cairo")));
         Event e = events.saveAndFlush(new Event(DemoIds.ORGANIZATION, DemoIds.VENUE_LUNE, "Lune Rooftop", "Nile Sessions",
                 "Live DJ on the rooftop, dress code smart.", today, LocalTime.of(22, 0), LocalTime.of(2, 0),
-                "Africa/Cairo", 120, DemoIds.ADMIN).withFixedId(id));
+                "Africa/Cairo", 120, DemoIds.ADMIN).withFixedId(id).withSlug(SLUG));
+        e.configurePage(true, true, 6, "Smart casual. 21+ with ID. Doors close at 1 AM.");
+        events.saveAndFlush(e);
         for (int g : new int[] {1, 2, 5, 11, 13, 25}) {
             Pass p = new Pass(e, DemoIds.guest(g), DemoGuests.name(g), DemoGuests.phone(g), DemoGuests.email(g),
                     g == 13 ? 4 : 2, DemoIds.ADMIN).withFixedId(DemoIds.derived("pass", g));

@@ -33,7 +33,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** event-service on real Postgres: events, passes, BR-11 one-time check-in, concurrency, isolation. */
+/** event-service on real Postgres: events, passes, BR-11 check-in, concurrency, isolation. */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "eureka.client.enabled=false")
 @Import({TestJwt.Config.class, Fakes.class})
@@ -132,7 +132,7 @@ class EventFlowIT {
         Res again = scan(pass.body().path("qrPayload").asText());
         assertThat(again.status()).isEqualTo(409);
         assertThat(again.code()).isEqualTo("BR-11");
-        assertThat(again.body().path("message").asText()).isEqualTo("Already used at 20:00");
+        assertThat(again.body().path("message").asText()).isEqualTo("Everyone on this pass is already in (first in at 20:00)");
         assertThat(scan(pass.body().path("code").asText().toLowerCase()).code()).as("typed code, same pass").isEqualTo("BR-11");
     }
 

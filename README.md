@@ -76,6 +76,7 @@ docker compose up --build   # first build takes a few minutes (Maven dependencie
 | **Staff app** (sign in with a seed login below) | http://localhost:3000/app |
 | **Guest booking page** (Lune Rooftop) | http://localhost:3000/book/demo-hospitality/lune-rooftop |
 | Guest: view or cancel a booking | http://localhost:3000/book/cancel |
+| **Event page** (demo event, once published) | http://localhost:3000/e/nile-sessions |
 | Door scanner (event passes) | http://localhost:3000/app/door |
 | API (gateway) | http://localhost:8080 |
 | Eureka dashboard | http://localhost:8761 |
@@ -192,12 +193,46 @@ With the stack running, `./scripts/smoke-test.sh` runs 31 end-to-end checks thro
 ### Events and passes
 
 - Admins create **events** at a venue, in the venue's time zone; an event may run past midnight.
-- Admins and agents issue **passes**. Each pass admits one or more people, and a guest holds at most one live pass per event. Issuing locks the event row, so capacity is never oversold.
+- **Public page** (`/e/{slug}`). An admin publishes it and sets whether each request needs approval, the largest group, and the house rules.
+  - Guests name **everyone in their group**: the host gives name, phone, email and gender; each friend gives name and gender, phone optional. They accept the house rules.
+  - The host's phone goes through guest-service (BR-12 format, BR-06 blacklist) as a service call, and one phone holds one live request per event.
+  - Waiting requests don't hold places, so a curated night can collect more requests than it has room for.
+- **Approval** (admins and agents). Approving issues **one pass per person** and emails the host every pass, as a QR code, the 8-character code and a link to `/pass/{token}`. Friends who gave an email get their own. Rejecting emails the host, with a reason if one was given.
+  - With approval switched off, a request gets its passes at once, while places last.
+  - Every email attempt is recorded (sent / failed / switched off) and shown on the request.
+- Staff can still **issue a pass by hand**; such a pass may admit a group.
 - **What a pass carries.** The QR holds a 256-bit random token; the 8-character code is the fallback for typing.
-- **BR-11: a pass admits once, and only on its event's date.** Late events keep admitting past midnight until they end.
-  - Check-in is a single conditional `UPDATE … WHERE status = 'ISSUED'`, so ten simultaneous scans of one pass admit exactly once (proven by test).
+- **BR-11: a pass admits its people only on its event's date**, and never more people than it holds. Late events keep admitting past midnight until they end.
+  - The door can admit **part of a group** now and the rest later, counting men and women.
+  - Admitting is a single conditional `UPDATE … WHERE admitted + n <= admits`, so simultaneous scans can never let in more people than the pass holds.
   - A refused scan says why: already used (with the time), revoked, cancelled, or for another date.
-- **The Door screen** works with a handheld scanner, a typed code, or the device camera (browsers with QR detection, e.g. Chrome on Android).
+- **The Door screen** takes any code a guest shows:
+  - **Event pass, one person:** a pass for one known person lets them straight in, unless their group still has to pay.
+  - **Group pass:** asks how many men and women are coming in.
+  - **Table booking code:** opens the normal check-in, warning if it isn't for today or isn't confirmed.
+
+  It works with a handheld scanner, a typed code, or the device camera (browsers with QR detection, e.g. Chrome on Android).
+
+- **Ticket types.** Each has a name, a price (0 for free / FOC), an optional own limit, and a "most per request". A hidden type is never shown on the page; only a **passcode** unlocks it.
+  - A ticket's price can't change once passes have been issued at it (409).
+  - Passcodes are case-insensitive, may have a use limit, and each request counts as one use. A rejected request gives its use back. Uses are taken with a conditional `UPDATE`, so two guests can't both take the last one.
+- **Door rules**, checked when a group asks (staff-issued passes aren't limited):
+  - **Gender rule:** anyone, mixed groups only (no all-male groups), or at least as many women as men.
+  - **Minimum age:** the host confirms everyone is old enough; the page and emails say to bring ID.
+- **Pay at the door.** A request with paid tickets carries the total due (`UNPAID`). Staff mark it paid on the request or at the Door, which shows the amount to collect for the host's group before letting anyone in. Free requests are `NONE`.
+- **Event overview** (`GET /api/events/{id}/dashboard`): confirmed against places, paid, FOC, waiting approval, waiting payment, sales and the amount still to collect, people inside (men and women), the gender split, a row per ticket type, and seated vs standing.
+- **Event night on the floor plan.** Staff give each group a table on the venue's map (event → Floor plan: pick a group, tap a free table). A group is a request (all its passes) or a pass issued by hand; a big group can take several tables.
+  - One group per table per event (unique index, 409 naming who has it). The table must be one of the venue's active tables, checked with venue-service.
+  - Rejecting a request or revoking a hand-issued pass frees its tables.
+  - The Door shows the guest's table(s), the approval email names them, and the overview splits people into seated (their group has a table) and standing.
+  - The Tables screen shows event groups on their tables for any slot that overlaps the event (`GET /api/venues/{id}/events/tables?date=`).
+
+### Floor plan
+
+- Each table can have a spot on its area's plan: position and size in % of the plan, square or round, and a rotation. Percentages keep the layout's shape on any screen; the plan keeps the drawing's proportions.
+- **Venue setup → Floor plan:** drag tables into place, resize from the corner (Shift keeps them square), rotate, or take them off the plan; arrow keys and R work too. `PUT /api/venues/{id}/areas/{areaId}/layout` saves an area in one go (all or nothing).
+- **Drawing:** an optional PNG or JPEG per area, up to 3 MB and 6000 px a side, stored in Postgres. Uploads are decoded to check they really are PNG/JPEG, whatever they claim to be.
+- Moving a table to another area takes it off the plan, since its spot belonged to the old drawing.
 
 ### Service-to-service calls
 
@@ -205,6 +240,16 @@ With the stack running, `./scripts/smoke-test.sh` runs 31 end-to-end checks thro
 - When no staff member is involved, as with a guest's public booking, reservation-service uses a 5-minute **service token** from identity-service. That token is scoped to one organization and only accepted on `/internal/**`.
 - A downstream 4xx keeps its code; for example, a BR-12 from guest-service reaches the client as BR-12.
 - If a dependency is down or slow, the caller answers **503 SERVICE_UNAVAILABLE** and writes nothing: remote calls always happen before local writes.
+
+## Frontend on Vercel, backend on this machine (demo)
+
+The frontend can run on Vercel while the backend runs in Docker here. Vercel forwards `/api/*` to the gateway, so the browser only ever talks to the Vercel site and the sign-in cookie stays first-party.
+
+1. Expose the gateway over HTTPS, for example `cloudflared tunnel --url http://localhost:8080` (prints an `https://….trycloudflare.com` address that changes each time you start it; a named Cloudflare tunnel or an ngrok static domain keeps one address).
+2. In `.env`, allow the Vercel site: `VELVET_CORS_ORIGINS=http://localhost:3000,https://your-app.vercel.app`, then `docker compose up -d`.
+3. In the Vercel project (root directory `frontend`), set `VELVET_BACKEND_URL` to the tunnel address and `NEXT_PUBLIC_API_URL` to the Vercel site's own address, then redeploy.
+
+This machine has to be on, with Docker and the tunnel running, for the Vercel site to work. For a real deployment, host the backend (gateway, services, Postgres, Redis) on a server instead.
 
 ## Frontend
 
@@ -217,9 +262,9 @@ A Next.js (App Router) + TypeScript + Tailwind app in `frontend/`. It talks **on
 | Guest booking | `/book/[org]/[venue]` | Mobile first: date, time, guests, details. Ends on a "place card" showing the booking code. |
 | Guest manage | `/book/cancel` | Booking code plus phone: view or cancel. |
 | Staff | `/app` | Venue switcher (assigned venues only), date and slot. **Service bar**: covers seated, confirmed and pending against capacity, plus tables reserved, arrived and walk-ins. **Requests queue**: approve on a table, or decline. **Reservations**: status filters, search, and per-row actions (check in with men/women counts, no-show, complete, cancel with message preview, history). Walk-in and new booking are reachable from anywhere. |
-| Staff | `/app/tables` | Every table by room, with its state in the slot. Tap a free table to seat a walk-in there. |
+| Staff | `/app/tables` | Every table by room, with its state in the slot, as the floor plan or a grid. Event groups show on their tables. Tap a free table to seat a walk-in there. |
 | Staff | `/app/guests` | Search, category, labels (create and attach), notes, booking history. Blacklist and un-blacklist for admins. |
-| Admin | `/app/admin/setup` | Details and booking rules, time slots (past midnight allowed), rooms and tables, closed dates, the no-show limit. |
+| Admin | `/app/admin/setup` | Details and booking rules, time slots (past midnight allowed), rooms and tables, the floor plan editor, closed dates, the no-show limit. |
 | Admin | `/app/admin/staff`, `/invites`, `/messages` | Staff approvals and venue assignments, invite codes, cancellation messages with a live preview. |
 | Operator | `/app` as SUPER_ADMIN | Choose the organization to work in. Every action there is audited as SUPER_ADMIN. |
 

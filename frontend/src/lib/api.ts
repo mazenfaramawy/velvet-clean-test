@@ -78,7 +78,8 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 async function send<T>(method: Method, path: string, body: unknown, retry: boolean): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (organizationOverride) headers["X-Organization-Id"] = organizationOverride;
 
@@ -88,7 +89,7 @@ async function send<T>(method: Method, path: string, body: unknown, retry: boole
       method,
       headers,
       credentials: "include",
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw ApiError.network();
@@ -118,6 +119,12 @@ export const api = {
   put: <T>(path: string, body?: unknown) => send<T>("PUT", path, body ?? {}, true),
   patch: <T>(path: string, body?: unknown) => send<T>("PATCH", path, body ?? {}, true),
   delete: <T>(path: string, body?: unknown) => send<T>("DELETE", path, body, true),
+  /** Multipart upload of one file (the browser sets the boundary). */
+  upload: <T>(path: string, file: File, field = "file", method: Method = "PUT") => {
+    const form = new FormData();
+    form.append(field, file);
+    return send<T>(method, path, form, true);
+  },
 };
 
 /** Authenticated download (e.g. a pass's QR code) as an object URL for <img src>. Caller revokes it. */

@@ -1,5 +1,6 @@
 package com.werkhaus.velvet.event.client;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +12,19 @@ public interface VenueClient {
 
     @GetMapping("/api/venues/{id}")
     Venue venue(@PathVariable("id") UUID id);
+
+    /** Active tables (with their area), for giving event groups a table. */
+    @GetMapping("/api/venues/{id}/tables")
+    List<Table> tables(@PathVariable("id") UUID id);
+
+    @GetMapping("/api/venues/{id}/areas")
+    List<Area> areas(@PathVariable("id") UUID id);
+
+    record Table(UUID id, UUID areaId, String label, int minSeats, int maxSeats, boolean active) {
+    }
+
+    record Area(UUID id, String name) {
+    }
 
     record Policy(String timezone) {
     }

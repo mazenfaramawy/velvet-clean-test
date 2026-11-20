@@ -5,6 +5,7 @@ import com.werkhaus.velvet.common.error.ErrorCode;
 import com.werkhaus.velvet.common.security.CurrentUser;
 import com.werkhaus.velvet.event.client.VenueClient;
 import com.werkhaus.velvet.event.domain.Event;
+import com.werkhaus.velvet.event.domain.GenderRule;
 import com.werkhaus.velvet.event.repository.EventRepository;
 import com.werkhaus.velvet.event.repository.PassRepository;
 import java.time.Clock;
@@ -56,8 +57,19 @@ public class EventService {
         if (date.isBefore(today)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, null, Map.of("date", "cannot be in the past"));
         }
-        return events.save(new Event(org(), venueId, venue.name(), name.trim(), description, date, start, end,
-                venue.policy().timezone(), capacity, currentUser.principal().userId()));
+        Event event = new Event(org(), venueId, venue.name(), name.trim(), description, date, start, end,
+                venue.policy().timezone(), capacity, currentUser.principal().userId());
+        while (events.existsBySlug(event.getSlug())) {
+            event.regenerateSlug();
+        }
+        return events.save(event);
+    }
+
+    /** The public page, for anyone with the link. Unpublished events don't exist publicly. */
+    @Transactional(readOnly = true)
+    public Event publicEvent(String slug) {
+        return events.findBySlug(slug == null ? "" : slug).filter(Event::isPublished)
+                .orElseThrow(() -> ApiException.notFound("Event", slug));
     }
 
     @Transactional(readOnly = true)
@@ -71,8 +83,23 @@ public class EventService {
 
     @Transactional
     public Event update(UUID id, String name, String description, Integer capacity) {
+        return update(id, name, description, capacity, null, null, null, null);
+    }
+
+    @Transactional
+    public Event update(UUID id, String name, String description, Integer capacity, Boolean published,
+                        Boolean requiresApproval, Integer maxGroupSize, String houseRules) {
+        return update(id, name, description, capacity, published, requiresApproval, maxGroupSize, houseRules, null, null, null);
+    }
+
+    @Transactional
+    public Event update(UUID id, String name, String description, Integer capacity, Boolean published,
+                        Boolean requiresApproval, Integer maxGroupSize, String houseRules, String currency, Integer minAge,
+                        GenderRule genderRule) {
         Event e = get(id);
         e.update(name == null ? null : name.trim(), description, capacity, passes.admitsIssued(id));
+        e.configurePage(published, requiresApproval, maxGroupSize, houseRules);
+        e.configureRules(currency, minAge, genderRule);
         return events.save(e);
     }
 
@@ -85,6 +112,10 @@ public class EventService {
 
     public int admitsIssued(UUID eventId) {
         return passes.admitsIssued(eventId);
+    }
+
+    public int admitted(UUID eventId) {
+        return passes.admitted(eventId);
     }
 
     private UUID org() {

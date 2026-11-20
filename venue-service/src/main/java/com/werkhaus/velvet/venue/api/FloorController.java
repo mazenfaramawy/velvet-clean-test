@@ -6,6 +6,8 @@ import static com.werkhaus.velvet.venue.api.VenueController.CAN_SEE_VENUE;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.AreaRequest;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.AreaResponse;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.AreaUpdateRequest;
+import com.werkhaus.velvet.venue.api.dto.FloorDtos.LayoutBody;
+import com.werkhaus.velvet.venue.api.dto.FloorDtos.PlanResponse;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.TableRequest;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.TableResponse;
 import com.werkhaus.velvet.venue.api.dto.FloorDtos.TableUpdateRequest;
@@ -13,9 +15,13 @@ import com.werkhaus.velvet.venue.service.FloorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,11 +29,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/venues/{venueId}")
@@ -43,7 +52,47 @@ public class FloorController {
     @GetMapping("/areas")
     @PreAuthorize(CAN_SEE_VENUE)
     public List<AreaResponse> areas(@PathVariable UUID venueId) {
-        return floor.areas(venueId).stream().map(a -> AreaResponse.of(a, floor.activeTableCount(a.getId()))).toList();
+        var plans = floor.planMeta(venueId);
+        return floor.areas(venueId).stream()
+                .map(a -> AreaResponse.of(a, floor.activeTableCount(a.getId()), plans.get(a.getId()))).toList();
+    }
+
+    @PutMapping("/areas/{areaId}/layout")
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Save an area's floor plan layout: listed tables are placed, the area's other tables come off the plan")
+    public List<TableResponse> saveLayout(@PathVariable UUID venueId, @PathVariable UUID areaId, @Valid @RequestBody LayoutBody b) {
+        var placements = b.tables().stream().map(p -> new FloorService.Placement(p.tableId(), p.x(), p.y(), p.width(),
+                p.height(), p.shape(), p.rotation())).toList();
+        return floor.saveLayout(venueId, areaId, placements).stream().map(TableResponse::of).toList();
+    }
+
+    @GetMapping("/areas/{areaId}/plan")
+    @PreAuthorize(CAN_SEE_VENUE)
+    @Operation(summary = "The area's floor plan drawing (PNG or JPEG)")
+    public ResponseEntity<byte[]> plan(@PathVariable UUID venueId, @PathVariable UUID areaId) {
+        var plan = floor.plan(venueId, areaId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(plan.getContentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
+                .eTag(Long.toString(plan.getUpdatedAt().toEpochMilli(), 36))
+                .header("X-Content-Type-Options", "nosniff")
+                .body(plan.getImage());
+    }
+
+    @PutMapping(value = "/areas/{areaId}/plan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Upload or replace the area's floor plan drawing (PNG or JPEG, up to 3 MB)")
+    public PlanResponse uploadPlan(@PathVariable UUID venueId, @PathVariable UUID areaId,
+                                   @RequestPart("file") MultipartFile file) throws IOException {
+        return PlanResponse.of(floor.uploadPlan(venueId, areaId, file.getBytes()));
+    }
+
+    @DeleteMapping("/areas/{areaId}/plan")
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Remove the area's drawing; tables keep their spots on a plain plan")
+    public ResponseEntity<Void> deletePlan(@PathVariable UUID venueId, @PathVariable UUID areaId) {
+        floor.deletePlan(venueId, areaId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/areas")

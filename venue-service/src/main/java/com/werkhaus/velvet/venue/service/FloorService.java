@@ -8,7 +8,17 @@ import com.werkhaus.velvet.venue.domain.DiningTable;
 import com.werkhaus.velvet.venue.domain.Venue;
 import com.werkhaus.velvet.venue.repository.AreaRepository;
 import com.werkhaus.velvet.venue.repository.DiningTableRepository;
+import com.werkhaus.velvet.venue.domain.AreaPlan;
+import com.werkhaus.velvet.venue.domain.TableShape;
+import com.werkhaus.velvet.venue.repository.AreaPlanMeta;
+import com.werkhaus.velvet.venue.repository.AreaPlanRepository;
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -21,11 +31,13 @@ public class FloorService {
     private final VenueService venues;
     private final AreaRepository areas;
     private final DiningTableRepository tables;
+    private final AreaPlanRepository plans;
 
-    public FloorService(VenueService venues, AreaRepository areas, DiningTableRepository tables) {
+    public FloorService(VenueService venues, AreaRepository areas, DiningTableRepository tables, AreaPlanRepository plans) {
         this.venues = venues;
         this.areas = areas;
         this.tables = tables;
+        this.plans = plans;
     }
 
     // --- areas ------------------------------------------------------------------------------
@@ -114,6 +126,93 @@ public class FloorService {
     @Transactional
     public void archiveTable(UUID venueId, UUID tableId) {
         table(venueId, tableId).archive();
+    }
+
+    // --- floor plan -------------------------------------------------------------------------
+
+    /** One table's spot in a layout save. */
+    public record Placement(UUID tableId, BigDecimal x, BigDecimal y, BigDecimal width, BigDecimal height,
+                            TableShape shape, Integer rotation) {
+    }
+
+    /** Largest drawing accepted, and the largest side in pixels. */
+    public static final int MAX_PLAN_BYTES = 3 * 1024 * 1024;
+    private static final int MAX_PLAN_SIDE = 6000;
+
+    /** Drawing size and version per area, for the area list. */
+    @Transactional(readOnly = true)
+    public Map<UUID, AreaPlanMeta> planMeta(UUID venueId) {
+        return plans.metaForVenue(venues.get(venueId).getId()).stream()
+                .collect(Collectors.toMap(AreaPlanMeta::areaId, Function.identity()));
+    }
+
+    /**
+     * Saves an area's whole layout in one go: the listed tables are placed where given, and every other
+     * table of the area comes off the plan. All or nothing.
+     */
+    @Transactional
+    public List<DiningTable> saveLayout(UUID venueId, UUID areaId, List<Placement> placements) {
+        Area area = activeArea(venueId, areaId);
+        Map<UUID, DiningTable> inArea = tables.findByVenueIdOrderBySortOrderAscLabelAsc(area.getVenueId()).stream()
+                .filter(t -> t.isActive() && t.getAreaId().equals(area.getId()))
+                .collect(Collectors.toMap(DiningTable::getId, Function.identity()));
+        Set<UUID> seen = new HashSet<>();
+        for (Placement p : placements) {
+            DiningTable t = inArea.get(p.tableId());
+            if (t == null) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, "A table in the layout isn't an active table of this area",
+                        Map.of("tables", "unknown table " + p.tableId()));
+            }
+            if (!seen.add(t.getId())) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Table " + t.getLabel() + " is in the layout twice",
+                        Map.of("tables", "duplicate table " + t.getLabel()));
+            }
+            t.place(p.x(), p.y(), p.width(), p.height(), p.shape(), p.rotation() == null ? 0 : p.rotation());
+        }
+        inArea.values().stream().filter(t -> !seen.contains(t.getId())).forEach(DiningTable::unplace);
+        return inArea.values().stream()
+                .sorted(Comparator.comparingInt(DiningTable::getSortOrder).thenComparing(DiningTable::getLabel))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AreaPlan plan(UUID venueId, UUID areaId) {
+        Area area = area(venueId, areaId);
+        return plans.findByAreaId(area.getId()).orElseThrow(() -> ApiException.notFound("Floor plan drawing", areaId));
+    }
+
+    /**
+     * Stores (or replaces) an area's drawing. Only real PNG or JPEG images are kept: the bytes are decoded,
+     * whatever the upload claims to be.
+     */
+    @Transactional
+    public AreaPlanMeta uploadPlan(UUID venueId, UUID areaId, byte[] bytes) {
+        Area area = activeArea(venueId, areaId);
+        if (bytes == null || bytes.length == 0) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Choose an image", Map.of("file", "is empty"));
+        }
+        if (bytes.length > MAX_PLAN_BYTES) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "The image is over 3 MB", Map.of("file", "must be 3 MB or less"));
+        }
+        PlanImages.Decoded img = PlanImages.decode(bytes);
+        if (img == null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Use a PNG or JPEG image", Map.of("file", "must be a PNG or JPEG"));
+        }
+        if (img.width() > MAX_PLAN_SIDE || img.height() > MAX_PLAN_SIDE) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "The image is too large",
+                    Map.of("file", "must be at most " + MAX_PLAN_SIDE + " pixels on each side"));
+        }
+        AreaPlan plan = plans.findByAreaId(area.getId()).orElseGet(() -> new AreaPlan(area));
+        plan.replace(img.contentType(), img.width(), img.height(), bytes);
+        plan = plans.saveAndFlush(plan);
+        return new AreaPlanMeta(area.getId(), plan.getWidthPx(), plan.getHeightPx(), plan.getUpdatedAt());
+    }
+
+    /** Removes the drawing; the tables keep their spots on a plain plan. */
+    @Transactional
+    public void deletePlan(UUID venueId, UUID areaId) {
+        Area area = area(venueId, areaId);
+        plans.findByAreaId(area.getId()).ifPresent(plans::delete);
     }
 
     private Area area(UUID venueId, UUID areaId) {

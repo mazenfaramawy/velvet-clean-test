@@ -62,6 +62,23 @@ public class Fakes {
             }
             return new Venue(id, "Lune", true, new Policy("Africa/Cairo"));
         }
+
+        /** Every venue has the same two tables, in one area. */
+        public static final UUID AREA = UUID.fromString("00000000-0000-4000-a000-0000000000a1");
+        public static final UUID TABLE_1 = UUID.fromString("00000000-0000-4000-a000-0000000000b1");
+        public static final UUID TABLE_2 = UUID.fromString("00000000-0000-4000-a000-0000000000b2");
+
+        @Override
+        public java.util.List<Table> tables(UUID id) {
+            venue(id);
+            return java.util.List.of(new Table(TABLE_1, AREA, "T1", 2, 4, true), new Table(TABLE_2, AREA, "T2", 4, 8, true));
+        }
+
+        @Override
+        public java.util.List<Area> areas(UUID id) {
+            venue(id);
+            return java.util.List.of(new Area(AREA, "Terrace"));
+        }
     }
 
     public static class FakeGuests implements GuestClient {

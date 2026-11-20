@@ -12,7 +12,10 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.time.ZoneId;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -22,6 +25,38 @@ import java.util.UUID;
 @Entity
 @Table(name = "event")
 public class Event extends BaseEntity {
+
+    public static final int DEFAULT_GROUP_SIZE = 6;
+    private static final String SLUG_SUFFIX = "abcdefghjkmnpqrstvwxyz23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** The public page's address: /e/{slug}. Name-based plus a short random part, unique. */
+    @Column(nullable = false, length = 80)
+    private String slug;
+
+    /** Only a published event has a public page that takes requests. */
+    @Column(nullable = false)
+    private boolean published;
+
+    @Column(name = "requires_approval", nullable = false)
+    private boolean requiresApproval = true;
+
+    @Column(name = "max_group_size", nullable = false)
+    private int maxGroupSize = DEFAULT_GROUP_SIZE;
+
+    @Column(name = "house_rules", length = 2000)
+    private String houseRules;
+
+    @Column(nullable = false, length = 3)
+    private String currency = "EGP";
+
+    /** 0: all ages. Otherwise guests confirm everyone in their group is at least this old. */
+    @Column(name = "min_age", nullable = false)
+    private int minAge;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender_rule", nullable = false, length = 16)
+    private GenderRule genderRule = GenderRule.NONE;
 
     @Column(name = "organization_id", nullable = false, updatable = false)
     private UUID organizationId;
@@ -76,7 +111,84 @@ public class Event extends BaseEntity {
         this.timezone = timezone;
         this.capacity = capacity;
         this.createdBy = createdBy;
+        this.slug = newSlug(name);
         reschedule(date, start, end);
+    }
+
+    /** Demo seed only: a readable fixed address. */
+    public Event withSlug(String slug) {
+        this.slug = slug;
+        return this;
+    }
+
+    /** Called when the random part collided with another event's address. */
+    public void regenerateSlug() {
+        this.slug = newSlug(name);
+    }
+
+    /** The public page: whether it is live, whether staff approve each request, group size and house rules. */
+    public void configurePage(Boolean published, Boolean requiresApproval, Integer maxGroupSize, String houseRules) {
+        if (published != null) {
+            if (published && status == EventStatus.CANCELLED) {
+                throw new ApiException(ErrorCode.CONFLICT, "A cancelled event can't be published");
+            }
+            this.published = published;
+        }
+        if (requiresApproval != null) {
+            this.requiresApproval = requiresApproval;
+        }
+        if (maxGroupSize != null) {
+            if (maxGroupSize < 1 || maxGroupSize > EventRequest.MAX_PARTY) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, null,
+                        java.util.Map.of("maxGroupSize", "must be between 1 and " + EventRequest.MAX_PARTY));
+            }
+            this.maxGroupSize = maxGroupSize;
+        }
+        if (houseRules != null) {
+            this.houseRules = houseRules.isBlank() ? null : houseRules.strip();
+        }
+    }
+
+    /** Door rules checked on every request, and the currency ticket prices are in. */
+    public void configureRules(String currency, Integer minAge, GenderRule genderRule) {
+        if (currency != null) {
+            String c = currency.strip().toUpperCase(Locale.ROOT);
+            if (!c.matches("[A-Z]{3}")) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, null, java.util.Map.of("currency", "a 3-letter code such as EGP"));
+            }
+            this.currency = c;
+        }
+        if (minAge != null) {
+            if (minAge < 0 || minAge > 99) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, null, java.util.Map.of("minAge", "between 0 and 99"));
+            }
+            this.minAge = minAge;
+        }
+        if (genderRule != null) {
+            this.genderRule = genderRule;
+        }
+    }
+
+    /** The public page takes requests while the event is published, active and not over. */
+    public boolean takesRequests(Instant now) {
+        return published && status == EventStatus.ACTIVE && now.isBefore(endsAt);
+    }
+
+    public static String slugify(String name) {
+        String ascii = Normalizer.normalize(name == null ? "" : name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String base = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        if (base.length() > 60) {
+            base = base.substring(0, 60).replaceAll("-+$", "");
+        }
+        return base.isEmpty() ? "event" : base;
+    }
+
+    static String newSlug(String name) {
+        StringBuilder suffix = new StringBuilder(4);
+        for (int i = 0; i < 4; i++) {
+            suffix.append(SLUG_SUFFIX.charAt(RANDOM.nextInt(SLUG_SUFFIX.length())));
+        }
+        return slugify(name) + "-" + suffix;
     }
 
     public Event withFixedId(UUID id) {
@@ -112,6 +224,7 @@ public class Event extends BaseEntity {
             throw new ApiException(ErrorCode.CONFLICT, "Event is already cancelled");
         }
         status = EventStatus.CANCELLED;
+        published = false;
     }
 
     /**
@@ -169,5 +282,37 @@ public class Event extends BaseEntity {
 
     public boolean isActive() {
         return status == EventStatus.ACTIVE;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public boolean isPublished() {
+        return published;
+    }
+
+    public boolean isRequiresApproval() {
+        return requiresApproval;
+    }
+
+    public int getMaxGroupSize() {
+        return maxGroupSize;
+    }
+
+    public String getHouseRules() {
+        return houseRules;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public int getMinAge() {
+        return minAge;
+    }
+
+    public GenderRule getGenderRule() {
+        return genderRule;
     }
 }

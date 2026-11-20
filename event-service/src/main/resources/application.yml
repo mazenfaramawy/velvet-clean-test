@@ -20,6 +20,19 @@ spring:
         default_schema: event
         jdbc:
           time_zone: UTC
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    # Real providers (Gmail, Brevo, SES…) need auth + STARTTLS; Mailpit needs neither.
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   flyway:
     # One schema per service; this service owns "event" and nothing else.
     schemas: event
@@ -31,3 +44,16 @@ velvet:
     jwk-set-uri: ${VELVET_JWK_SET_URI:http://identity-service:8081/.well-known/jwks.json}
   seed:
     demo: ${VELVET_SEED_DEMO:false}
+  # Acts for guests on public event requests: short-lived service tokens from identity-service
+  service-client:
+    id: event-service
+    secret: ${VELVET_SERVICE_SECRET_EVENT:}
+  notifications:
+    email:
+      enabled: ${VELVET_EMAIL_ENABLED:false}
+      from: ${VELVET_EMAIL_FROM:Velvet <no-reply@velvet.test>}
+  # Where guests open their pass (links in emails): the frontend's address
+  public-base-url: ${VELVET_PUBLIC_BASE_URL:http://localhost:3000}
+
+# The mail health check only matters when email is switched on
+management.health.mail.enabled: ${VELVET_EMAIL_ENABLED:false}

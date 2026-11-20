@@ -50,6 +50,20 @@ public class RoutesConfig {
                                 .setRateLimiter(publicRateLimiter)
                                 .setKeyResolver(clientIpKeyResolver)))
                         .uri(lb(RESERVATION)))
+                // event requests: the same per-IP + per-phone limits as table requests
+                .route("public-event-requests", r -> r.order(0)
+                        .path("/api/public/events/*/requests")
+                        .filters(f -> f
+                                .cacheRequestBody(String.class)
+                                .requestRateLimiter(c -> c.setRateLimiter(publicRateLimiter).setKeyResolver(clientIpKeyResolver))
+                                .requestRateLimiter(c -> c.setRateLimiter(phoneRateLimiter).setKeyResolver(phoneKeyResolver)))
+                        .uri(lb(EVENT)))
+                .route("public-events", r -> r.order(0)
+                        .path("/api/public/events/**", "/api/public/passes/**")
+                        .filters(f -> f.requestRateLimiter(c -> c
+                                .setRateLimiter(publicRateLimiter)
+                                .setKeyResolver(clientIpKeyResolver)))
+                        .uri(lb(EVENT)))
                 .route("public-organizations", r -> r.order(0)
                         .path("/api/public/organizations/**")
                         .filters(f -> f.requestRateLimiter(c -> c
@@ -95,7 +109,7 @@ public class RoutesConfig {
                         .path("/api/reservations/**", "/api/message-templates/**")
                         .uri(lb(RESERVATION)))
                 .route("events", r -> r.order(20)
-                        .path("/api/events/**", "/api/passes/**")
+                        .path("/api/events/**", "/api/passes/**", "/api/event-requests/**", "/api/ticket-types/**", "/api/passcodes/**")
                         .uri(lb(EVENT)))
                 .route("guests", r -> r.order(20)
                         .path("/api/guests/**", "/api/guest-categories/**", "/api/guest-tags/**")

@@ -20,6 +20,11 @@ spring:
         default_schema: venue
         jdbc:
           time_zone: UTC
+  servlet:
+    multipart:
+      # floor plan drawings: up to 3 MB (checked again in FloorService)
+      max-file-size: 3MB
+      max-request-size: 4MB
   cache:
     cache-names: organizationsBySlug
     caffeine:

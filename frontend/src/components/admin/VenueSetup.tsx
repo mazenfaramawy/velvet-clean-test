@@ -13,6 +13,7 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorNote } from "../ui/Empty";
 import { Field, Input, Select, Textarea } from "../ui/Field";
 import { useToast } from "../ui/Toast";
+import { FloorEditor } from "../floor/FloorEditor";
 import { useService } from "../staff/ServiceContext";
 import { AdminPage, Section } from "./AdminPage";
 
@@ -50,6 +51,7 @@ export function VenueSetup() {
           <DetailsAndPolicy venue={venue} />
           <Slots venueId={venue.id} />
           <div className="xl:col-span-2"><Floor venueId={venue.id} /></div>
+          <div className="xl:col-span-2"><FloorPlanSection venueId={venue.id} /></div>
           <Blackouts venueId={venue.id} />
           <OrganizationRules />
         </div>
@@ -214,6 +216,16 @@ function Floor({ venueId }: { venueId: string }) {
         <Button type="submit" variant="secondary" disabled={!area.name.trim()} busy={addArea.isPending}>{t("addArea")}</Button>
       </form>
       {addArea.isError ? <div className="mt-4"><ErrorNote error={addArea.error} /></div> : null}
+    </Section>
+  );
+}
+
+/** Where each table sits: the layout staff see on the Tables map and on event nights. */
+function FloorPlanSection({ venueId }: { venueId: string }) {
+  const t = useTranslations("floor");
+  return (
+    <Section title={t("title")} description={t("intro")}>
+      <FloorEditor venueId={venueId} />
     </Section>
   );
 }
