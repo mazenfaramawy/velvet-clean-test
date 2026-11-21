@@ -1,8 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus, UserPlus } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Plus, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { useAuth } from "@/lib/auth";
+import { useSlots } from "@/lib/queries";
 import { addDays, formatDay, todayIn } from "@/lib/time";
+import type { DayOfWeek } from "@/lib/types";
 import { Button } from "../ui/Button";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { useActions } from "./actions/ActionsProvider";
@@ -15,6 +19,12 @@ export function ShiftBar({ title }: { title: string }) {
   const { venues, venue, setVenueId, date, setDate, slots, slot, setSlotId, timezone, closedReason } = useService();
   const actions = useActions();
   const today = todayIn(timezone);
+  const { isAdmin } = useAuth();
+  // why there is nothing to book: no slots set up at all, or none on this weekday
+  const definitions = useSlots(venue?.id).data?.filter((d) => d.active);
+  const noSlotsAtAll = definitions !== undefined && definitions.length === 0;
+  const nextOpen = slots.length || !definitions?.length ? null : nextDateWithSlot(date, definitions.flatMap((d) => d.weekdays));
+  const bookingBlocked = closedReason !== null ? t("blockedClosed") : noSlotsAtAll ? t("blockedNoSetup") : !slots.length ? t("blockedNoSlotToday") : undefined;
 
   return (
     <div className="sticky top-0 z-30 border-b border-line bg-linen/95 backdrop-blur">
@@ -59,12 +69,12 @@ export function ShiftBar({ title }: { title: string }) {
         <div className="ms-auto flex gap-2">
           {/* phones have no rail: the switch lives here */}
           <span className="md:hidden"><ThemeToggle variant="icon" /></span>
-          <Button variant="secondary" onClick={() => actions.open({ kind: "newBooking" })} disabled={!slots.length}>
+          <Button variant="secondary" onClick={() => actions.open({ kind: "newBooking" })} disabled={!slots.length} title={bookingBlocked}>
             <Plus className="size-4" aria-hidden />
             <span className="hidden sm:inline">{t("newBooking")}</span>
             <span className="sr-only sm:hidden">{t("newBooking")}</span>
           </Button>
-          <Button onClick={() => actions.open({ kind: "walkIn" })} disabled={date !== today}>
+          <Button onClick={() => actions.open({ kind: "walkIn" })} disabled={date !== today} title={date !== today ? t("walkInTodayOnly") : undefined}>
             <UserPlus className="size-4" aria-hidden />
             {t("walkIn")}
           </Button>
@@ -75,7 +85,21 @@ export function ShiftBar({ title }: { title: string }) {
         {closedReason !== null ? (
           <p className="text-sm text-st-declined">{t("closed", { reason: closedReason })}</p>
         ) : slots.length === 0 ? (
-          <p className="text-sm text-muted">{t("noSlots")}</p>
+          noSlotsAtAll ? (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="text-st-requested">{t("noSlotsSetup", { venue: venue?.name ?? "" })}</span>
+              {isAdmin ? <Link href="/app/admin/setup" className="inline-flex items-center gap-1 font-medium text-velvet-ink underline underline-offset-2">{t("addSlots")}<ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden /></Link> : <span className="text-muted">{t("askAdmin")}</span>}
+            </p>
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="text-muted">{t("noSlots")}</span>
+              {nextOpen ? (
+                <button onClick={() => setDate(nextOpen)} className="inline-flex items-center gap-1 font-medium text-velvet-ink underline underline-offset-2">
+                  {t("nextOpen", { day: formatDay(nextOpen, locale, "long") })}<ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
+                </button>
+              ) : null}
+            </p>
+          )
         ) : (
           [
           <button key="all" role="tab" aria-selected={!slot} onClick={() => setSlotId(null)}
@@ -108,4 +132,16 @@ export function ShiftBar({ title }: { title: string }) {
       </div>
     </div>
   );
+}
+
+const WEEKDAYS: DayOfWeek[] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+
+/** The next date (within two weeks) on a weekday some slot runs on. */
+function nextDateWithSlot(from: string, days: DayOfWeek[]): string | null {
+  const open = new Set(days);
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(from, i);
+    if (open.has(WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]!)) return d;
+  }
+  return null;
 }

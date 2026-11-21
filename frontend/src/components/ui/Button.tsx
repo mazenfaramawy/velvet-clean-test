@@ -5,8 +5,9 @@ type Size = "md" | "lg" | "sm";
 
 const variants: Record<Variant, string> = {
   primary: "bg-velvet text-on-accent hover:bg-velvet-deep disabled:bg-line disabled:text-muted",
-  secondary: "bg-paper text-ink border border-line-strong hover:border-ink disabled:text-muted",
-  quiet: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted",
+  // a disabled control must look disabled, not just slightly grey
+  secondary: "bg-paper text-ink border border-line-strong hover:border-ink disabled:border-line disabled:bg-linen disabled:text-muted disabled:hover:border-line",
+  quiet: "bg-transparent text-ink hover:bg-ink/5 disabled:text-muted disabled:hover:bg-transparent",
   danger: "bg-paper text-danger border border-danger/40 hover:bg-danger hover:text-on-status disabled:opacity-50",
 };
 const sizes: Record<Size, string> = {

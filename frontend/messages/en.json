@@ -125,7 +125,15 @@
     "noSlots": "No slots run on this date.",
     "now": "Running now",
     "todayLabel": "Today",
-    "allDay": "All day"
+    "allDay": "All day",
+    "noSlotsSetup": "{venue} has no time slots yet, so it can't take bookings.",
+    "addSlots": "Add time slots in Venue setup",
+    "askAdmin": "Ask an admin to add them in Venue setup.",
+    "nextOpen": "Next open day: {day}",
+    "blockedClosed": "Closed on this date",
+    "blockedNoSetup": "Add time slots in Venue setup first",
+    "blockedNoSlotToday": "No slots run on this date. Pick another day.",
+    "walkInTodayOnly": "Walk-ins are for today only"
   },
   "service": {
     "label": "Covers in this slot",
@@ -300,7 +308,9 @@
     "mapOf": "Floor plan of {area}",
     "eventGroup": "{count, plural, one {# person} other {# people}}",
     "eventInside": "{inside} of {count} inside",
-    "alsoEvent": "Also given to {name}'s event group"
+    "alsoEvent": "Also given to {name}'s event group",
+    "noTablesTitle": "No tables yet",
+    "noTablesBody": "Add this venue's rooms and tables in Venue setup, then they show here."
   },
   "guests": {
     "title": "Guests",

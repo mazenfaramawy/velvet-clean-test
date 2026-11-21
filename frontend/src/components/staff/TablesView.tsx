@@ -130,7 +130,8 @@ export function TablesView() {
             ))}
           </div>
         </div>
-        {current === "map" && !anyPlaced && board.data ? <p className="mb-5 rounded-[var(--radius-control)] bg-gold-soft px-4 py-3 text-[15px]">{t("noPlan")}</p> : null}
+        {board.data && rows.length === 0 ? <Empty title={t("noTablesTitle")}>{t("noTablesBody")}</Empty> : null}
+        {current === "map" && !anyPlaced && board.data && rows.length > 0 ? <p className="mb-5 rounded-[var(--radius-control)] bg-gold-soft px-4 py-3 text-[15px]">{t("noPlan")}</p> : null}
         {!slot ? <Empty title={t("noSlot")} /> : null}
         {board.isPending && slot ? <Spinner label={t("loading")} /> : null}
         {board.isError ? <ErrorNote error={board.error} /> : null}
