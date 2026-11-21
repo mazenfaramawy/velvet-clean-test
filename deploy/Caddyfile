@@ -1,0 +1,6 @@
+# HTTPS for the API gateway. Caddy gets a free Let's Encrypt certificate for VELVET_HOST
+# (an <ip>.sslip.io name, so no domain is needed) and renews it on its own.
+{$VELVET_HOST} {
+	encode zstd gzip
+	reverse_proxy api-gateway:8080
+}

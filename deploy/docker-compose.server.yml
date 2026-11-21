@@ -1,0 +1,34 @@
+# Server overlay: the same stack as docker-compose.yml, minus the frontend (Vercel serves it), with
+# only HTTPS (Caddy, ports 80/443) reachable from outside. Started by deploy/server-setup.sh:
+#   docker compose --env-file .env --env-file .env.server -f docker-compose.yml -f deploy/docker-compose.server.yml up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      VELVET_HOST: ${VELVET_HOST:?run deploy/server-setup.sh first}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - api-gateway
+
+  # Nothing below is published to the internet: services talk over Docker's private network.
+  api-gateway:
+    ports: !reset []
+  postgres:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+  eureka-server:
+    ports: !reset []
+
+  # The website lives on Vercel; the server only runs the API.
+  frontend:
+    profiles: ["local-only"]
+
+volumes:
+  caddy-data:
