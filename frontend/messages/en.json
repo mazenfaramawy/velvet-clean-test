@@ -984,5 +984,19 @@
     "search": "Search by name",
     "everyoneSeated": "Every group has a table.",
     "noGroups": "No groups yet. Approved and waiting requests, and staff-issued passes, show here."
+  },
+  "bookingLink": {
+    "title": "Guest booking link",
+    "hint": "Guests book {venue} from this page. Share the link or print the QR code.",
+    "loading": "Loading the link…",
+    "copy": "Copy link",
+    "copied": "Booking link copied",
+    "open": "Open booking page",
+    "downloadQr": "Download QR code",
+    "qrAlt": "QR code for booking at {venue}",
+    "where": "Use it in your Instagram bio, Google Maps listing, WhatsApp replies, or on table cards and menus.",
+    "archived": "This venue is archived, so the page won't open for guests.",
+    "noSlots": "No time slots yet: guests will see the page but can't pick a time. Add slots below.",
+    "local": "You're on localhost, so this link only opens on this computer. Copy it from your live site (Vercel) before sharing it with guests."
   }
 }

@@ -14,6 +14,7 @@ import { ErrorNote } from "../ui/Empty";
 import { Field, Input, Select, Textarea } from "../ui/Field";
 import { useToast } from "../ui/Toast";
 import { FloorEditor } from "../floor/FloorEditor";
+import { BookingLink } from "./BookingLink";
 import { useService } from "../staff/ServiceContext";
 import { AdminPage, Section } from "./AdminPage";
 
@@ -48,6 +49,7 @@ export function VenueSetup() {
       </div>
       {venue ? (
         <div className="grid gap-6 xl:grid-cols-2">
+          <div className="xl:col-span-2"><BookingLink venue={venue} /></div>
           <DetailsAndPolicy venue={venue} />
           <Slots venueId={venue.id} />
           <div className="xl:col-span-2"><Floor venueId={venue.id} /></div>
