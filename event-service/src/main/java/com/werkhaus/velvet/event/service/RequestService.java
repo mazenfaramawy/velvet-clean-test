@@ -325,9 +325,12 @@ public class RequestService {
                 List.of(), names(e.getId()), e.getCurrency());
     }
 
+    /** A request of the caller's organization, at a venue the caller works at (checked before anything else is revealed). */
     private EventRequest load(UUID requestId) {
-        return requests.findByIdAndOrganizationId(requestId, currentUser.organizationId())
+        EventRequest r = requests.findByIdAndOrganizationId(requestId, currentUser.organizationId())
                 .orElseThrow(() -> ApiException.notFound("Request", requestId));
+        eventService.get(r.getEventId()); // venue access, before its status can show in an error
+        return r;
     }
 
     // --- issuing -------------------------------------------------------------------------------
