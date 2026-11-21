@@ -1,0 +1,10 @@
+# Codespace overlay: the API gateway on 8080, everything else private, no frontend (Vercel serves it).
+services:
+  postgres:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+  eureka-server:
+    ports: !reset []
+  frontend:
+    profiles: ["local-only"]

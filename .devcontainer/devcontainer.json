@@ -1,0 +1,21 @@
+{
+  // Velvet's backend in a GitHub Codespace: Vercel keeps the website, this runs the API.
+  // Starting the codespace starts Velvet (see start.sh); the API address stays the same for this codespace.
+  "name": "Velvet API",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  // 2 cores / 8 GB: enough for the stack (about 5 GB) and gives 60 free hours a month.
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Velvet API", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/README.md"] }
+  }
+}
