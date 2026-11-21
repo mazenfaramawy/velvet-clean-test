@@ -63,7 +63,7 @@ export function GuestProfile({ id }: { id: string }) {
 
       <header className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display flex items-center gap-3 text-[38px] leading-none">
+          <h1 className="font-display flex items-center gap-3 text-[31px] leading-none">
             {g.highCaliber ? <Crown className="size-7 text-gold" aria-label={t("vip")} /> : null}
             {g.fullName}
           </h1>

@@ -84,7 +84,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   if (event.isError || !event.data) {
     return (
       <Shell>
-        <h1 className="font-display text-[34px] leading-tight">{t("notFound")}</h1>
+        <h1 className="font-display text-[28px] leading-tight">{t("notFound")}</h1>
         <p className="mt-3 text-muted">{t("notFoundHint")}</p>
       </Shell>
     );
@@ -117,7 +117,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const header = (
     <header>
       <p className="flex items-center gap-2 text-sm text-muted"><MapPin className="size-4" aria-hidden />{e.venueName}</p>
-      <h1 className="font-display mt-2 text-[40px] leading-[1.05]">{e.name}</h1>
+      <h1 className="font-display mt-2 text-[33px] leading-[1.05]">{e.name}</h1>
       <p className="mt-3 flex items-center gap-2 text-[15px]"><CalendarDays className="size-4 text-muted" aria-hidden />{when}</p>
       {e.description ? <p className="mt-4 whitespace-pre-line text-[16px] leading-relaxed">{e.description}</p> : null}
       {e.minAge > 0 || e.genderRule !== "NONE" ? (
@@ -136,13 +136,13 @@ export function PublicEventPage({ slug }: { slug: string }) {
         {header}
         <div className="relative mt-8 overflow-hidden rounded-[var(--radius-sheet)] bg-brand px-6 pb-7 pt-6 text-brand-text">
           <div className="pointer-events-none absolute inset-2 rounded-[14px] border border-gold/60" aria-hidden />
-          <p className="font-display text-[24px] leading-tight">{pending ? t("sentTitle") : t("confirmedTitle")}</p>
+          <p className="font-display text-[20px] leading-tight">{pending ? t("sentTitle") : t("confirmedTitle")}</p>
           <p className="mt-2 text-brand-text/85">
             {pending ? t("sentBody", { count: done.partySize, email: host.email.trim() }) : t("confirmedBody", { count: done.partySize, email: host.email.trim() })}
           </p>
           {done.paymentStatus === "UNPAID" ? <p className="mt-3 font-semibold text-brand-gold">{t("payAtDoor", { amount: formatMoney(done.amountDue, done.currency, locale) })}</p> : null}
           <p className="mt-5 text-sm text-brand-text/75">{t("requestCode")}</p>
-          <p className="font-display mt-1 select-all text-[36px] leading-none tracking-[0.12em] text-brand-gold">{done.code}</p>
+          <p className="font-display mt-1 select-all text-[30px] leading-none tracking-[0.06em] text-brand-gold">{done.code}</p>
         </div>
         {done.passes.length ? (
           <ul className="mt-6 grid gap-2">

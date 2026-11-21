@@ -35,7 +35,7 @@ export function ShiftBar({ title }: { title: string }) {
           id="venue-switcher"
           value={venue?.id ?? ""}
           onChange={(e) => setVenueId(e.target.value)}
-          className="font-display min-h-12 max-w-[60vw] truncate rounded-[var(--radius-control)] bg-transparent pe-7 text-[24px] leading-none text-ink hover:bg-ink/5"
+          className="font-display min-h-12 max-w-[60vw] truncate rounded-[var(--radius-control)] bg-transparent pe-7 text-[20px] leading-none text-ink hover:bg-ink/5"
         >
           {venues.map((v) => (
             <option key={v.id} value={v.id}>{v.name}</option>

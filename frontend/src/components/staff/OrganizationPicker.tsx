@@ -21,7 +21,7 @@ export function OrganizationPicker({ onChoose, onSignOut }: { onChoose: (o: Orga
   const empty = orgs.data?.length === 0;
   return (
     <main className="mx-auto max-w-xl px-4 py-16">
-      <h1 className="font-display text-4xl">{empty ? t("firstTitle") : t("title")}</h1>
+      <h1 className="font-display text-[30px]">{empty ? t("firstTitle") : t("title")}</h1>
       <p className="mt-3 text-muted">{empty ? t("firstIntro") : t("intro")}</p>
       {orgs.isPending ? <div className="mt-8"><Spinner label={t("loading")} /></div> : null}
       {orgs.isError ? <div className="mt-8"><ErrorNote error={orgs.error} /></div> : null}

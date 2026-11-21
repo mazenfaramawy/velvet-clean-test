@@ -205,7 +205,7 @@ public class EventMailer {
                 .append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f2f1f4;padding:24px 12px\"><tr><td align=\"center\">")
                 .append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden\">")
                 .append("<tr><td style=\"background:#5c1229;padding:22px 28px;color:#fbf3f5\">")
-                .append("<div style=\"font-family:Georgia,'Times New Roman',serif;font-size:24px\">").append(esc(e.getName())).append("</div>")
+                .append("<div style=\"font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-stretch:expanded;font-weight:700;font-size:22px;letter-spacing:-0.2px\">").append(esc(e.getName())).append("</div>")
                 .append("<div style=\"opacity:.8;font-size:14px;margin-top:4px\">").append(esc(e.getVenueName())).append(" · ").append(esc(when(e))).append("</div>")
                 .append("</td></tr><tr><td style=\"padding:26px 28px 8px;font-size:16px;line-height:1.5\">")
                 .append("<p style=\"margin:0 0 12px\">Hi ").append(esc(m.toName())).append(",</p>")
@@ -219,7 +219,7 @@ public class EventMailer {
                     .append("<div style=\"font-size:18px;font-weight:600\">").append(esc(p.getGuestName())).append("</div>")
                     .append(m.tickets().containsKey(p.getTicketTypeId()) ? "<div style=\"font-size:13px;color:#5a5560;margin-top:2px\">"
                             + esc(m.tickets().get(p.getTicketTypeId())) + "</div>" : "")
-                    .append("<div style=\"font-family:Georgia,serif;font-size:26px;letter-spacing:3px;margin:8px 0\">").append(esc(p.getCode())).append("</div>")
+                    .append("<div style=\"font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-stretch:expanded;font-weight:700;font-size:22px;letter-spacing:2px;margin:8px 0\">").append(esc(p.getCode())).append("</div>")
                     .append("<a href=\"").append(esc(passLink(p))).append("\" style=\"display:inline-block;background:#8a1c3c;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600\">Open pass</a>")
                     .append("</td></tr></table></td></tr>");
         }

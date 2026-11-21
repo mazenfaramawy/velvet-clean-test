@@ -63,7 +63,7 @@
   --shadow-card: 0 1px 2px rgb(23 20 26 / 0.05), 0 2px 6px rgb(23 20 26 / 0.06);
   --shadow-pop: 0 12px 32px rgb(23 20 26 / 0.18);
 
-  --font-display: var(--font-bodoni), "Didot", "Bodoni 72", Georgia, serif;
+  --font-display: var(--font-archivo), "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --radius-control: 10px;
@@ -150,9 +150,12 @@
 }
 
 @layer components {
+  /* Archivo Expanded: wide and bold. Sizes are ~18% smaller than the old serif to fit the same space. */
   .font-display {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-stretch: 125%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   /* pending covers / held tables: hatched amber so it never reads as "booked" */
   .hatch-pending {

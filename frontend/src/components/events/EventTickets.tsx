@@ -203,7 +203,7 @@ export function Tickets({ event: e, canEdit }: { event: VelvetEvent; canEdit: bo
           <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-sheet)] border border-line bg-paper shadow-card">
             {codes.data.map((c) => (
               <li key={c.id} className={`flex flex-wrap items-center gap-3 px-5 py-3 ${c.active ? "" : "opacity-60"}`}>
-                <span className="font-display text-lg tracking-[0.08em]">{c.code}</span>
+                <span className="font-display text-lg tracking-[0.04em]">{c.code}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block">{t("codes.unlocks", { name: typeName(c.ticketTypeId) })}</span>
                   {c.note ? <span className="block text-muted">{c.note}</span> : null}

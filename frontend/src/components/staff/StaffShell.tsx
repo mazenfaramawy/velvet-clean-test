@@ -58,7 +58,7 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
       <div className="min-h-dvh md:grid md:grid-cols-[88px_1fr] lg:grid-cols-[232px_1fr]">
         <aside data-rail className="sticky top-0 hidden h-dvh flex-col bg-rail text-rail-text md:flex">
           <div className="px-5 pb-6 pt-6">
-            <span className="font-display text-[26px] leading-none text-rail-text lg:text-[30px]">
+            <span className="font-display text-[21px] leading-none text-rail-text lg:text-[25px]">
               <span className="lg:hidden">V</span>
               <span className="hidden lg:inline">Velvet</span>
             </span>

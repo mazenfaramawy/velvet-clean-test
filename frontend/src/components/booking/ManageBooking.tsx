@@ -33,7 +33,7 @@ export function ManageBooking() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 pb-10 pt-10 sm:pt-16">
-      <h1 className="font-display text-[36px] leading-tight">{t("title")}</h1>
+      <h1 className="font-display text-[30px] leading-tight">{t("title")}</h1>
       <p className="mt-3 text-muted">{t("intro")}</p>
 
       {!booking ? (
@@ -46,7 +46,7 @@ export function ManageBooking() {
         >
           <Field label={t("code")}>
             {(p) => (
-              <Input {...p} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" maxLength={10} className="font-display text-xl tracking-[0.12em]" required />
+              <Input {...p} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoComplete="off" maxLength={10} className="font-display text-[18px] tracking-[0.06em]" required />
             )}
           </Field>
           <Field label={t("phone")} hint={t("phoneHint")}>

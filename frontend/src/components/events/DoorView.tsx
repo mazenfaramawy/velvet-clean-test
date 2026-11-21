@@ -143,7 +143,7 @@ export function DoorView() {
 
   return (
     <div className="px-4 pb-12 pt-8 md:px-6">
-      <h1 className="font-display text-[34px] leading-none">{t("title")}</h1>
+      <h1 className="font-display text-[28px] leading-none">{t("title")}</h1>
       <p className="mt-3 text-muted">{t("intro")}</p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -153,7 +153,7 @@ export function DoorView() {
               <span className="sr-only">{t("code")}</span>
               <input ref={inputRef} autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={t("placeholder")}
                 autoCapitalize="characters" autoComplete="off"
-                className="font-display min-h-16 w-full rounded-[var(--radius-control)] border border-line-strong bg-paper px-4 text-[26px] tracking-[0.1em]" />
+                className="font-display min-h-16 w-full rounded-[var(--radius-control)] border border-line-strong bg-paper px-4 text-[21px] tracking-[0.05em]" />
             </label>
             <Button type="submit" size="lg" busy={lookup.isPending}>{t("check")}</Button>
           </form>
@@ -188,7 +188,7 @@ function Stop({ title, message, name }: { title: string; message: string; name?:
   return (
     <div className="rounded-[var(--radius-sheet)] bg-st-noshow px-6 py-8 text-on-status">
       <p className="text-lg">{title}</p>
-      {name ? <p className="font-display mt-1 text-[32px] leading-tight">{name}</p> : null}
+      {name ? <p className="font-display mt-1 text-[26px] leading-tight">{name}</p> : null}
       <p className="mt-1 text-[24px] font-semibold leading-tight">{message}</p>
     </div>
   );
@@ -207,7 +207,7 @@ function PassResult({ o, men, women, setMen, setWomen, busy, locale, paying, onP
     return (
       <div className="rounded-[var(--radius-sheet)] bg-st-arrived px-6 py-8 text-on-status">
         <p className="text-lg">{t("welcome")}</p>
-        <p className="font-display mt-1 text-[40px] leading-tight">{p.guestName}</p>
+        <p className="font-display mt-1 text-[33px] leading-tight">{p.guestName}</p>
         <p className="mt-3 text-xl font-semibold">{t("admitted", { count: o.justAdmitted })}</p>
         <p className="mt-1 text-on-status/85">{p.remaining > 0 ? t("stillToCome", { count: p.remaining, event: p.eventName }) : p.eventName}</p>
         {p.tables?.length ? <p className="mt-3 inline-flex min-h-10 items-center rounded-full bg-paper px-4 text-lg font-semibold text-st-arrived">{t("table", { tables: p.tables.join(", "), count: p.tables.length })}</p> : null}
@@ -220,7 +220,7 @@ function PassResult({ o, men, women, setMen, setWomen, busy, locale, paying, onP
   return (
     <div className="rounded-[var(--radius-sheet)] border border-line bg-paper p-6 shadow-card">
       <p className="flex items-center gap-2 text-sm text-muted"><Ticket className="size-4" aria-hidden />{p.eventName}</p>
-      <p className="font-display mt-1 text-[34px] leading-tight">{p.guestName}</p>
+      <p className="font-display mt-1 text-[28px] leading-tight">{p.guestName}</p>
       <p className="mt-1 text-[17px] font-semibold tabular-nums">
         {p.admitted > 0 ? t("partly", { inside: p.admitted, admits: p.admits }) : t("passFor", { count: p.admits })}
       </p>
@@ -257,7 +257,7 @@ function BookingResult({ r, today, locale, onCheckIn }: { r: Reservation; today:
   return (
     <div className="rounded-[var(--radius-sheet)] border border-line bg-paper p-6 shadow-card">
       <p className="flex items-center gap-2 text-sm text-muted"><Utensils className="size-4" aria-hidden />{t("tableBooking", { venue: r.venueName })}</p>
-      <p className="font-display mt-1 text-[34px] leading-tight">{r.guest.fullName}</p>
+      <p className="font-display mt-1 text-[28px] leading-tight">{r.guest.fullName}</p>
       <p className="mt-1 text-[17px] tabular-nums">
         {t("bookingLine", { count: r.partySize, time: formatTime(r.arrivalAt), table: r.table?.label ?? "–" })}
       </p>

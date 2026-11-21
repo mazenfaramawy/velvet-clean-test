@@ -12,7 +12,7 @@ export function AdminPage({ title, intro, actions, children }: { title: string; 
     <div className="px-4 pb-12 pt-8 md:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[34px] leading-none">{title}</h1>
+          <h1 className="font-display text-[28px] leading-none">{title}</h1>
           {intro ? <p className="mt-3 max-w-2xl text-muted">{intro}</p> : null}
         </div>
         {isAdmin ? actions : null}

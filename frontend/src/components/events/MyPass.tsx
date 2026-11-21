@@ -25,7 +25,7 @@ export function MyPass({ token }: { token: string }) {
   if (pass.isError || !pass.data) {
     return (
       <Shell>
-        <h1 className="font-display text-[32px] leading-tight">{t("notFound")}</h1>
+        <h1 className="font-display text-[26px] leading-tight">{t("notFound")}</h1>
         <p className="mt-3 text-muted">{t("notFoundHint")}</p>
       </Shell>
     );
@@ -39,7 +39,7 @@ export function MyPass({ token }: { token: string }) {
       <div className="overflow-hidden rounded-[var(--radius-sheet)] bg-paper shadow-card">
         <div className="bg-brand px-6 pb-6 pt-5 text-brand-text">
           <p className="text-sm text-brand-text/75">{p.venueName}</p>
-          <h1 className="font-display mt-1 text-[30px] leading-tight">{p.eventName}</h1>
+          <h1 className="font-display mt-1 text-[25px] leading-tight">{p.eventName}</h1>
           <p className="mt-2 text-brand-text/85">
             {formatDay(p.date, locale, "long")}, {formatTime(p.startsAt, p.timezone)}–{formatTime(p.endsAt, p.timezone)}
           </p>
@@ -54,7 +54,7 @@ export function MyPass({ token }: { token: string }) {
           </div>
           {status ? <p className="mt-4 inline-flex min-h-8 items-center rounded-full bg-st-completed-bg px-3 text-sm font-semibold text-st-completed">{status}</p> : null}
           <p className="mt-5 text-sm text-muted">{t("code")}</p>
-          <p className="font-display mt-1 select-all text-[34px] leading-none tracking-[0.14em]">{p.code}</p>
+          <p className="font-display mt-1 select-all text-[28px] leading-none tracking-[0.07em]">{p.code}</p>
           {p.admits > 1 ? <p className="mt-2 text-sm text-muted">{t("admits", { count: p.admits, inside: p.admitted })}</p> : null}
           {live ? <p className="mt-6 text-sm text-muted">{t("brightness")}</p> : null}
         </div>

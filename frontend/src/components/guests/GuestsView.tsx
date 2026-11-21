@@ -23,7 +23,7 @@ export function GuestsView() {
 
   return (
     <div className="px-4 pb-10 pt-8 md:px-6">
-      <h1 className="font-display text-[34px] leading-none">{t("title")}</h1>
+      <h1 className="font-display text-[28px] leading-none">{t("title")}</h1>
       <div className="mt-6 grid gap-3 md:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]">
         <label className="relative">
           <span className="sr-only">{t("search")}</span>

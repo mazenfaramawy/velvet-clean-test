@@ -77,7 +77,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
   if (venue.isError || !venue.data) {
     return (
       <Shell>
-        <h1 className="font-display text-3xl">{t("notFoundTitle")}</h1>
+        <h1 className="font-display text-[25px]">{t("notFoundTitle")}</h1>
         <p className="mt-3 text-muted">{t("notFoundBody")}</p>
       </Shell>
     );
@@ -89,7 +89,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
     const time = formatTime(done.arrivalAt, tz, locale);
     return (
       <Shell>
-        <h1 className="font-display text-[34px] leading-tight">
+        <h1 className="font-display text-[28px] leading-tight">
           {done.status === "CONFIRMED" ? t("confirmedTitle", { name: done.guestName }) : t("requestedTitle", { name: done.guestName })}
         </h1>
         <p className="mt-3 text-[17px] text-muted">{done.status === "CONFIRMED" ? t("confirmedBody") : t("requestedBody")}</p>
@@ -123,7 +123,7 @@ export function BookingFlow({ orgSlug, venueSlug }: { orgSlug: string; venueSlug
     <Shell>
       <header>
         <p className="text-[15px] text-muted">{v.organizationName}</p>
-        <h1 className="font-display mt-1 text-[40px] leading-[1.05]">{v.name}</h1>
+        <h1 className="font-display mt-1 text-[33px] leading-[1.05]">{v.name}</h1>
         {v.address ? <p className="mt-2 text-[15px] text-muted">{v.address}</p> : null}
       </header>
 
@@ -256,7 +256,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section aria-labelledby={`step-${n}`}>
       <h2 id={`step-${n}`} className="mb-4 flex items-baseline gap-3 text-[17px] font-semibold">
-        <span className="font-display text-[22px] font-normal text-gold">{n}</span>
+        <span className="font-display text-[18px] font-normal text-gold">{n}</span>
         {title}
       </h2>
       {children}

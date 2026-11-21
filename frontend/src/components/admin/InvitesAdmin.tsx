@@ -50,7 +50,7 @@ export function InvitesAdmin() {
           <ul className="divide-y divide-line">
             {invites.data?.map((c) => (
               <li key={c.id} className={`flex flex-wrap items-center gap-3 py-3 ${c.usable ? "" : "text-ink/55"}`}>
-                <span className="font-display min-w-40 text-[22px] tracking-[0.1em]">{c.code}</span>
+                <span className="font-display min-w-40 text-[18px] tracking-[0.05em]">{c.code}</span>
                 <span className="min-w-0 flex-1 text-sm">
                   <span className="block">{c.label ?? t("noLabel")}</span>
                   <span className="block text-muted tabular-nums">

@@ -31,7 +31,7 @@ export function EventsView() {
     <div className="px-4 pb-12 pt-8 md:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[34px] leading-none">{t("title")}</h1>
+          <h1 className="font-display text-[28px] leading-none">{t("title")}</h1>
           <p className="mt-3 text-muted">{t("intro")}</p>
         </div>
         <div className="flex gap-2">
@@ -60,7 +60,7 @@ export function EventsView() {
                 <p className="text-sm text-muted">
                   {e.date === todayIn(e.timezone) ? t("tonight") : formatDay(e.date, locale, "long")}, {formatTime(e.startsAt, e.timezone)}–{formatTime(e.endsAt, e.timezone)}
                 </p>
-                <p className="font-display mt-1 text-[24px] leading-tight">{e.name}</p>
+                <p className="font-display mt-1 text-[20px] leading-tight">{e.name}</p>
                 <p className="mt-3 text-[15px] tabular-nums">
                   {e.status === "CANCELLED" ? t("cancelled") : t("issued", { issued: e.admitsIssued, capacity: e.capacity })}
                 </p>

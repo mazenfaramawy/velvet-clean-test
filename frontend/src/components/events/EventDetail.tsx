@@ -73,7 +73,7 @@ export function EventDetail({ id }: { id: string }) {
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-muted">{e.venueName}, {formatDay(e.date, locale, "long")}, {formatTime(e.startsAt, e.timezone)}–{formatTime(e.endsAt, e.timezone)}</p>
-          <h1 className="font-display mt-1 text-[38px] leading-none">{e.name}</h1>
+          <h1 className="font-display mt-1 text-[31px] leading-none">{e.name}</h1>
           {e.status === "CANCELLED" ? <p className="mt-2 font-medium text-st-declined">{t("cancelled")}</p> : null}
         </div>
         <dl className="flex gap-8">
@@ -119,7 +119,7 @@ export function EventDetail({ id }: { id: string }) {
                       p.guestPhone, p.admits > 1 ? t("admits", { count: p.admits }) : null].filter(Boolean).join(", ") || t("noPhone")}
                   </span>
                 </span>
-                <span className="font-display text-lg tracking-[0.08em]">{p.code}</span>
+                <span className="font-display text-lg tracking-[0.04em]">{p.code}</span>
                 <span className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold ${p.admitted > 0 && p.status === "ISSUED" ? "bg-st-requested text-on-status" : passTone[p.status]}`}>
                   {p.status === "ISSUED" && p.admitted > 0 ? t("partlyIn", { inside: p.admitted, admits: p.admits })
                     : p.status === "CHECKED_IN" && p.checkedInAt ? t("inAt", { time: formatTime(p.checkedInAt, e.timezone) }) : t(`passStatus.${p.status}`)}
@@ -401,7 +401,7 @@ function QrDialog({ pass, eventName, onClose }: { pass: Pass; eventName: string;
     <Dialog open onClose={onClose} title={pass.guestName} description={t("qrHint", { event: eventName })}>
       <div className="mx-auto max-w-72">
         {src ? <img src={src} alt={t("qrAlt", { name: pass.guestName })} className="w-full rounded-[var(--radius-control)] border border-line" /> : <Spinner label={t("loading")} />}
-        <p className="font-display mt-4 text-center text-[32px] tracking-[0.12em]">{pass.code}</p>
+        <p className="font-display mt-4 text-center text-[26px] tracking-[0.06em]">{pass.code}</p>
         {pass.admits > 1 ? <p className="mt-1 text-center text-sm text-muted">{t("admits", { count: pass.admits })}</p> : null}
       </div>
     </Dialog>
